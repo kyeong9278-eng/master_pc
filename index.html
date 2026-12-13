@@ -105,6 +105,13 @@
   .wg th.holi { color: var(--red); background: #f3f3f3; }
   .wg th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
   .wg td { vertical-align: top; white-space: normal; padding: 5px 6px; cursor: pointer; height: 44px; border-right: 1px solid var(--line); }
+  .wg.wk { margin-bottom: 26px; border: 2px solid #b9d3c1; }
+  .wg.wk.cur { border-color: var(--g); }
+  .wg .wkh { display: flex; align-items: baseline; gap: 12px; background: var(--gd); color: #fff; padding: 9px 16px; position: sticky; left: 0; }
+  .wg.wk:not(.cur) .wkh { background: #3d7a55; }
+  .wg .wkh b { font-size: 18px; } .wg .wkh span { font-size: 14px; opacity: .9; }
+  .wg tr.dh th { background: #e7f2eb; border-bottom: 2px solid #b9d3c1; font-size: 14px; }
+  .wg tr.dh th.today { background: #fff1a8; }
   .wg .cg { border-radius: 6px; padding: 2px 4px 3px; margin-top: 3px; }
   .wg .cg.c-1 { background: #e3efff; } .wg .cg.c-2 { background: #fff1c2; } .wg .cg.c-3 { background: #ece4ff; } .wg .cg.c-9 { background: #e0f4f1; } .wg .cg.c-x { background: #eef0ee; }
   .wg .cgh { font-size: 10px; font-weight: 700; color: #4b5a50; }
@@ -723,7 +730,9 @@
     var times = (W.ro ? W.ro.times.slice() : []);
     dates.forEach(function (d) { (W.days[d] ? W.days[d].groups : []).forEach(function (g) { if (times.indexOf(g.time) < 0) times.push(g.time); }); });
     times.sort();
-    var h = '<div class="card wg" style="margin-bottom:14px"><table><tr><th style="width:62px;cursor:default">' + (w === 0 ? '이번 주' : w + '주 뒤') + '</th>';
+    var off = Math.round((new Date(dates[0].replace(/-/g, '/')) - new Date(mondayOf(today).replace(/-/g, '/'))) / 6048e5);   // 이번 주에서 몇 주
+    var lab = off === 0 ? '이번 주' : off === 1 ? '다음 주' : off === -1 ? '지난 주' : off > 0 ? off + '주 뒤' : (-off) + '주 전';
+    var h = '<div class="card wg wk' + (off === 0 ? ' cur' : '') + '"><div class="wkh"><b>' + lab + '</b><span>' + md(dates[0]) + ' (월) ~ ' + md(dates[6]) + ' (일)</span></div><table><tr class="dh"><th style="width:62px;cursor:default">시간</th>';
     dates.forEach(function (d, k) {
       var x = W.days[d], holi = x && x.holiday;
       var n = x ? x.groups.reduce(function (a, g) { return a + g.list.filter(function (it) { return it.att !== '취소'; }).length; }, 0) : '';
