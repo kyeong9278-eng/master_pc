@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마스터아카데미 관리 (PC)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  마스터아카데미 관리자 PC 화면 (② 뼈대·로그인 + 1 오늘 할 일, 2026-12-13)
+  - 데이터·규칙·저장은 모두 구글 시트의 Apps Script(PC입구.gs 의 doPost)가 함. 이 파일에는 비밀번호·회원 정보가 없음
+  - 웹앱 주소는 처음 열 때 한 번 넣고, 이 컴퓨터(브라우저)에만 저장
+  - 관리자 비밀번호로만 로그인 (코치·기사 비밀번호는 서버가 거절)
+-->
+<style>
+  :root { --g: #1d6b3a; --gd: #13492a; --bg: #f5f6f4; --line: #e1e6e2; --muted: #66706a; --red: #c0392b; --att: #15803d; --abs: #c2410c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans KR', sans-serif; color: #1d2520; background: var(--bg); font-size: 14px; }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 11px; color: var(--gd); }
+  button:hover { border-color: var(--g); }
+  button.main { background: var(--g); border-color: var(--g); color: #fff; font-weight: 700; }
+  button.danger { border-color: #f1c0b8; color: var(--red); }
+  button.later { color: var(--muted); }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: #fff; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #fdecea; color: var(--red); white-space: pre-line; }
+
+  /* 로그인 */
+  #login { max-width: 380px; margin: 80px auto; background: #fff; border-radius: 14px; padding: 28px; box-shadow: 0 4px 24px rgba(19,73,42,.08); }
+  #login h1 { margin: 0 0 4px; font-size: 20px; color: var(--gd); }
+  #login label { display: block; margin: 14px 0 4px; font-weight: 500; }
+  #login input[type=text], #login input[type=password], #login select { width: 100%; padding: 8px 10px; }
+
+  /* 위쪽 띠 + 탭 */
+  header { background: var(--gd); color: #fff; display: flex; align-items: center; gap: 6px; padding: 0 16px; position: sticky; top: 0; z-index: 5; height: 50px; }
+  header .brand { font-weight: 700; margin-right: 14px; white-space: nowrap; }
+  header nav { display: flex; gap: 2px; height: 100%; }
+  header nav button { background: transparent; border: 0; border-radius: 0; color: rgba(255,255,255,.75); padding: 0 14px; height: 100%; border-bottom: 3px solid transparent; white-space: nowrap; }
+  header nav button.on { color: #fff; border-bottom-color: #9be3b3; font-weight: 700; }
+  header nav button:hover { color: #fff; }
+  header .sp { flex: 1; }
+  header .who { opacity: .9; white-space: nowrap; }
+  header .hb { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); padding: 3px 10px; }
+  #saving { background: #ffd54f; color: var(--gd); border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+
+  /* 오늘 할 일 */
+  .kpi { display: flex; gap: 10px; padding: 14px 20px 0; flex-wrap: wrap; }
+  .kpi div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 16px; min-width: 120px; cursor: pointer; }
+  .kpi b { display: block; font-size: 20px; color: var(--gd); }
+  .kpi span { color: var(--muted); font-size: 12px; }
+  .top2 { display: flex; align-items: center; gap: 10px; padding: 10px 20px 0; color: var(--muted); font-size: 13px; }
+  .dash { display: grid; grid-template-columns: 250px 1fr 290px; gap: 14px; padding: 12px 20px 60px; align-items: start; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .side { position: sticky; top: 62px; padding: 6px; max-height: calc(100vh - 80px); overflow: auto; }
+  .side button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 8px; padding: 8px 10px; margin: 1px 0; gap: 6px; align-items: center; color: #1d2520; }
+  .side button.on { background: #e7f2eb; color: var(--gd); font-weight: 700; }
+  .side button.zero { color: #a3aba6; }
+  .side button .n { margin-left: auto; background: #eef1ee; border-radius: 10px; padding: 0 8px; font-size: 12px; }
+  .side button.hot .n { background: #fde2dd; color: var(--red); font-weight: 700; }
+  .side .all { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+  .sec { margin-bottom: 14px; overflow: hidden; }
+  .sec h3 { margin: 0; padding: 10px 14px; font-size: 15px; border-bottom: 1px solid var(--line); }
+  .tw { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; white-space: nowrap; }
+  th { background: #f6f8f6; font-size: 12px; color: var(--muted); font-weight: 500; }
+  td.hl { color: var(--red); font-weight: 700; }
+  td.wrap { white-space: normal; min-width: 160px; }
+  tr.done td { background: #eef7f1; }
+  tr.att td { background: #e6f4ea; }
+  tr:hover td { background: #fafcfa; }
+  td.info { color: var(--muted); white-space: normal; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); padding: 3px 9px; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--g); color: #fff; font-weight: 700; }
+  .seg button.on.v-결석 { background: var(--abs); }
+  .seg button.on.v-취소 { background: #6b7280; }
+  .seg button.on.v-미결제 { background: var(--red); }
+  td input[type=text], td input:not([type]) { width: 110px; }
+  td input.num { width: 100px; text-align: right; }
+  .memo { padding: 12px; position: sticky; top: 62px; max-height: calc(100vh - 80px); overflow: auto; }
+  .memo h3 { margin: 0 0 8px; font-size: 15px; }
+  .memo .ml { padding: 6px 0; border-bottom: 1px dashed var(--line); white-space: pre-wrap; font-size: 13px; }
+  .memo .add { display: flex; gap: 6px; margin-top: 10px; }
+  .memo .add input { flex: 1; }
+  .soon { max-width: 560px; margin: 60px auto; padding: 28px; text-align: center; }
+  .soon h2 { color: var(--gd); margin-top: 0; }
+
+  /* 알림 · 확인 창 */
+  #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 20; max-width: 440px; }
+  .toast { background: var(--gd); color: #fff; padding: 10px 12px; border-radius: 10px; white-space: pre-line; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: flex; gap: 10px; align-items: flex-start; }
+  .toast.bad { background: var(--red); }
+  .toast button { margin-left: auto; background: transparent; color: #fff; border-color: rgba(255,255,255,.4); padding: 1px 8px; font-size: 12px; }
+  #ask { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #ask .box { background: #fff; border-radius: 12px; padding: 20px; width: 480px; max-width: 92vw; }
+  #ask .tx { white-space: pre-line; margin: 10px 0 16px; max-height: 60vh; overflow: auto; line-height: 1.6; }
+  #ask .bt { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <h1>마스터아카데미 관리 (PC)</h1>
+  <div class="muted">관리자 비밀번호로 들어와요.</div>
+  <div id="urlBox">
+    <label>웹앱 주소 (처음 한 번만)</label>
+    <input type="text" id="url" placeholder="https://script.google.com/macros/s/…/exec" onchange="urlSet()">
+  </div>
+  <label>이름</label>
+  <select id="name"><option value="">(웹앱 주소를 넣으면 이름이 나와요)</option></select>
+  <label>비밀번호</label>
+  <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+  <label style="font-weight:400"><input type="checkbox" id="remember" checked> 이 컴퓨터에서 자동 로그인 (60일)</label>
+  <div style="display:flex;gap:8px;margin-top:16px"><button class="main" id="loginGo" style="flex:1" onclick="login()">로그인</button><button onclick="changeUrl()">웹앱 주소 바꾸기</button></div>
+  <div id="loginMsg"></div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <span class="brand">마스터아카데미</span>
+    <nav id="nav"></nav>
+    <span class="sp"></span>
+    <span id="saving" class="hidden">저장 중…</span>
+    <span class="who" id="who"></span>
+    <button class="hb" onclick="logout()">로그아웃</button>
+  </header>
+  <div id="main"></div>
+</div>
+
+<div id="toasts"></div>
+<div id="ask" class="hidden"><div class="box"><b>한 번 더 확인해 주세요</b><div class="tx" id="askText"></div><div class="bt" id="askBt"></div></div></div>
+
+<script>
+  // ---------------- 기본 ----------------
+  var URL_KEY = 'mapc_url', TOKEN_KEY = 'mapc_token', REM_KEY = 'mapc_remember';
+  var TABS = [['today', '오늘 할 일'], ['sched', '시간표 · 출결'], ['mem', '회원 · 등록 · 체험'], ['pick', '픽업'], ['pay', '결제 · 보고'], ['log', '기록 · 설명서']];
+  var S = { user: null, tab: 'today', dash: null, sum: null, sec: -1, saving: 0, busy: false, at: 0 };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function store(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+
+  /** 서버 부르기 (PC입구.gs 의 doPost). 로그인 표가 끝났으면 자동 로그인으로 한 번 다시 */
+  function api(fn, args, retried) {
+    var url = read(URL_KEY);
+    if (!url) return Promise.reject(new Error('웹앱 주소가 없어요.'));
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+      .then(function (r) { if (!r.ok) throw new Error('서버 연결 오류 (' + r.status + ')'); return r.json(); })
+      .then(function (o) {
+        if (o.ok) return o.data;
+        if (String(o.error).indexOf('LOGIN_EXPIRED') >= 0 && !retried && read(REM_KEY)) {
+          return api('v2pc_resume', [read(REM_KEY)], true).then(function (r) {
+            if (!r || !r.ok) throw new Error('LOGIN_EXPIRED');
+            setToken(r.token);
+            var a = (args || []).slice(); a[0] = r.token;
+            return api(fn, a, true);
+          });
+        }
+        throw new Error(o.error || '알 수 없는 오류');
+      })
+      .catch(function (e) {
+        if (String(e.message).indexOf('LOGIN_EXPIRED') >= 0) { setToken(''); showLogin('로그인 시간이 지났어요. 다시 로그인해 주세요.'); }
+        else if (/Failed to fetch|NetworkError|Load failed/.test(e.message)) e = new Error('서버에 닿지 않아요. 인터넷과 웹앱 주소를 확인해 주세요.');
+        throw e;
+      });
+  }
+  /** 로그인 표를 붙여 부르기 (저장이면 위에 '저장 중…') */
+  function call(fn, args, save) {
+    if (save) { S.saving++; $('saving').classList.remove('hidden'); }
+    return api(fn, [token()].concat(args || [])).finally(function () {
+      if (save && --S.saving <= 0) { S.saving = 0; $('saving').classList.add('hidden'); }
+    });
+  }
+  function toast(text, bad) {
+    var el = document.createElement('div');
+    el.className = 'toast' + (bad ? ' bad' : '');
+    var t = document.createElement('div'); t.textContent = text; el.appendChild(t);
+    var x = document.createElement('button'); x.textContent = '닫기'; x.onclick = function () { el.remove(); }; el.appendChild(x);
+    $('toasts').appendChild(el);
+    if (!bad) setTimeout(function () { el.remove(); }, 5000);
+  }
+  /** 확인 창. cb('YES' / 'NO' / '') — 서버가 { ask, askType } 을 주면 답을 붙여 다시 부름 */
+  function askDlg(text, type, cb) {
+    var bt = type === 'YES_NO_CANCEL' ? [['', '취소'], ['NO', '아니요'], ['YES', '예', 'main']] : [['', '아니요'], ['YES', '예', 'main']];
+    $('askText').textContent = text;
+    $('askBt').innerHTML = bt.map(function (b, i) { return '<button class="' + (b[2] || '') + '" data-i="' + i + '">' + esc(b[1]) + '</button>'; }).join('');
+    $('ask').classList.remove('hidden');
+    Array.prototype.forEach.call($('askBt').children, function (el) {
+      el.onclick = function () { $('ask').classList.add('hidden'); cb(bt[+el.getAttribute('data-i')][0]); };
+    });
+  }
+
+  // ---------------- 로그인 ----------------
+  function showLogin(msg) {
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('urlBox').classList.toggle('hidden', !!read(URL_KEY));
+    $('loginMsg').innerHTML = msg ? '<div class="msg">' + esc(msg) + '</div>' : '';
+    $('loginGo').disabled = false;
+    if (read(URL_KEY)) loadNames();
+  }
+  function changeUrl() { $('urlBox').classList.remove('hidden'); $('url').value = read(URL_KEY); }
+  function urlSet() {
+    var u = $('url').value.trim();
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) {
+      if (u === read(URL_KEY) && $('name').options.length > 1) return;   // 같은 주소면 이름 목록 그대로
+      store(URL_KEY, u); $('name').innerHTML = '<option value="">불러오는 중…</option>'; loadNames(); }
+  }
+  function loadNames() {
+    if ($('name').options.length > 1) return;
+    api('v2app_names', []).then(function (list) {
+      var last = read('mapc_name');
+      $('name').innerHTML = '<option value="">이름 고르기</option>' + (list || []).map(function (n) { return '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    }).catch(function (e) { $('loginMsg').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; });
+  }
+  function login() {
+    var u = $('url').value.trim();
+    if (!$('urlBox').classList.contains('hidden')) {
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u)) { showLogin('웹앱 주소를 확인해 주세요. https://script.google.com/macros/s/…/exec 모양이에요.'); $('urlBox').classList.remove('hidden'); return; }
+      store(URL_KEY, u); $('urlBox').classList.add('hidden');
+      if ($('name').options.length <= 1) { $('name').innerHTML = '<option value="">불러오는 중…</option>'; loadNames(); $('loginMsg').innerHTML = '<div class="muted" style="margin-top:12px">이름을 고른 뒤 로그인을 눌러 주세요.</div>'; return; }
+    }
+    if (!$('name').value) { showLogin('이름을 골라 주세요.'); return; }
+    $('loginGo').disabled = true;
+    $('loginMsg').innerHTML = '<div class="muted" style="margin-top:12px">확인하는 중…</div>';
+    api('v2pc_login', [$('name').value, $('pw').value, $('remember').checked]).then(function (r) {
+      if (!r || !r.ok) { showLogin((r && r.msg) || '로그인하지 못했어요.'); return; }
+      $('pw').value = ''; store('mapc_name', $('name').value);
+      setToken(r.token); store(REM_KEY, r.remember || '');
+      start();
+    }).catch(function (e) { showLogin(e.message); });
+  }
+  function logout() {
+    api('v2app_logout', [token(), read(REM_KEY)]).catch(function () {});
+    setToken(''); store(REM_KEY, '');
+    showLogin('로그아웃했어요.');
+  }
+  function boot() {
+    if (!read(URL_KEY)) { showLogin(); return; }
+    if (token()) { start(); return; }
+    if (read(REM_KEY)) {
+      api('v2pc_resume', [read(REM_KEY)]).then(function (r) {
+        if (r && r.ok) { setToken(r.token); start(); } else { store(REM_KEY, ''); showLogin(r && r.msg); }
+      }).catch(function (e) { showLogin(e.message); });
+      return;
+    }
+    showLogin();
+  }
+
+  // ---------------- 화면 틀 ----------------
+  function start() {
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    var want = decodeURIComponent((location.hash || '').slice(1));
+    if (TABS.some(function (t) { return t[0] === want; })) S.tab = want;
+    drawNav(); showTab(S.tab);
+    call('v2adm_init').then(function (x) {
+      $('who').textContent = x.name + ' (관리자)';
+      S.sum = x.sum; if (S.tab === 'today' && !S.dash) drawToday();
+    }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(e.message, true); });
+    loadDash();
+  }
+  function drawNav() {
+    $('nav').innerHTML = TABS.map(function (t, i) { return '<button id="tab-' + t[0] + '" onclick="showTab(\'' + t[0] + '\')">' + (i + 1) + ' ' + esc(t[1]) + '</button>'; }).join('');
+  }
+  function showTab(t) {
+    S.tab = t;
+    TABS.forEach(function (x) { $('tab-' + x[0]).classList.toggle('on', x[0] === t); });
+    try { history.replaceState(null, '', '#' + t); } catch (e) {}
+    if (t === 'today') drawToday();
+    else {
+      var name = TABS.filter(function (x) { return x[0] === t; })[0][1];
+      $('main').innerHTML = '<div class="card soon"><h2>' + esc(name) + '</h2><p>이 탭은 다음 단계에서 만들어요.</p><p class="muted">그동안은 휴대폰 관리자앱이나 시트에서 해 주세요.</p></div>';
+    }
+  }
+
+  // ---------------- 1 오늘 할 일 (관리자앱 대시보드와 같은 서버 함수) ----------------
+  //  서버가 주는 줄: { key:'ATT|수업번호', cells:[시트 2열부터], dv:{열:입력}, hl:{열:1} } · 열 번호 = 시트 열 번호
+  var BOX_STYLE = { 'PZ|10': 'danger', 'TR|9': 'later', 'PRE|10': 'later', 'TR|8': '' };
+  function loadDash(quiet) {
+    if (S.busy) return;
+    S.busy = true;
+    return call('v2adm_dash').then(function (d) {
+      S.dash = d; S.sum = d.sum; S.at = Date.now();
+      if (S.tab === 'today') drawToday();
+    }).catch(function (e) {
+      if (!quiet && String(e.message).indexOf('LOGIN_EXPIRED') < 0) { toast(e.message, true); if (S.tab === 'today' && !S.dash) $('main').innerHTML = '<div class="msg" style="margin:20px">' + esc(e.message) + '</div>'; }
+    }).finally(function () { S.busy = false; });
+  }
+  function secCount(sec) { return sec.items.filter(function (it) { return it.key; }).length; }
+  function drawToday() {
+    var d = S.dash, h = '';
+    if (S.sum) h += '<div class="kpi">' + S.sum.map(function (k) { return '<div onclick="jumpKpi(\'' + esc(k[0]) + '\')"><b>' + esc(k[1]) + '</b><span>' + esc(k[0]) + '</span></div>'; }).join('') + '</div>';
+    if (!d) { $('main').innerHTML = h + '<div class="top2">불러오는 중…</div>'; return; }
+    h += '<div class="top2"><span>' + esc(d.now) + ' 기준 · 1분마다 저절로 새로 받아요</span><button onclick="loadDash()">새로고침</button></div>';
+    // 왼쪽: 항목 목록 (누르면 그 항목만) / 가운데: 표 / 오른쪽: 메모
+    h += '<div class="dash"><div class="card side">';
+    d.sections.forEach(function (sec, si) {
+      if (!sec.title) return;
+      var n = secCount(sec), hot = n && /🔴|✏|🟡/.test(sec.title);
+      h += '<button class="' + (S.sec === si ? 'on ' : '') + (n ? '' : 'zero ') + (hot ? 'hot' : '') + '" onclick="pickSec(' + si + ')">' + esc(shortTitle(sec.title)) + '<span class="n">' + n + '</span></button>';
+    });
+    h += '<div class="all"><button class="' + (S.sec < 0 ? 'on' : '') + '" onclick="pickSec(-1)">전부 보기 (빈 항목 빼고)</button></div></div><div>';
+    S.items = [];
+    d.sections.forEach(function (sec, si) {
+      if (S.sec >= 0 ? si !== S.sec : (!secCount(sec) || !sec.title)) return;
+      h += secHtml(sec);
+    });
+    if (S.sec < 0 && !d.sections.some(function (s) { return s.title && secCount(s); })) h += '<div class="card" style="padding:20px">오늘 할 일이 없어요.</div>';
+    h += '</div>' + memoHtml(d.memo || []) + '</div>';
+    var y = window.scrollY;
+    $('main').innerHTML = h;
+    window.scrollTo(0, y);
+  }
+  function shortTitle(t) { return String(t).replace(/\s*\(.*$/, '').replace(/\s*\d+\s*(건|명)\s*$/, '').replace(/\s+\d+건.*$/, '').trim() || t; }
+  function pickSec(si) { S.sec = si; drawToday(); window.scrollTo(0, 0); }
+  function jumpKpi(lab) {
+    var key = { '오늘 수업': '오늘 수업', '출결 미체크': '출결 미체크', '미결제': '미결제', '보강대기': '보강대기', '만료 임박': '만료 임박' }[lab];
+    var si = S.dash ? S.dash.sections.findIndex(function (s) { return s.title.indexOf(key) >= 0; }) : -1;
+    if (si >= 0) pickSec(si);
+  }
+  function secHtml(sec) {
+    var cols = sec.head.length ? sec.head : (sec.items[0] ? sec.items[0].cells.map(function () { return ''; }) : []);
+    var keyed = sec.items.filter(function (it) { return it.key; });
+    // 모든 줄이 빈 칸은 숨김 (입력 칸은 남김)
+    var show = cols.map(function (_, j) { return keyed.some(function (it) { var v = it.cells[j]; return it.dv[j + 2] || (v !== '' && v !== false && v !== undefined); }); });
+    var h = '<div class="card sec"><h3>' + esc(sec.title) + '</h3><div class="tw"><table>';
+    if (keyed.length) h += '<tr>' + cols.map(function (c, j) { return show[j] ? '<th>' + esc(c) + '</th>' : ''; }).join('') + '</tr>';
+    var span = show.filter(Boolean).length || 1;
+    sec.items.forEach(function (it) {
+      if (!it.key) { h += '<tr><td class="info" colspan="' + span + '">' + esc(it.cells.filter(function (v) { return v !== '' && v !== true && v !== false; }).join(' · ')) + '</td></tr>'; return; }
+      var k = S.items.length; S.items.push(it);
+      var kind = it.key.split('|')[0];
+      var cls = it.done ? 'done' : (kind === 'ATT' && it.cells[3] === '출석' ? 'att' : '');
+      h += '<tr class="' + cls + '">';
+      it.cells.forEach(function (v, j) { if (show[j]) h += cellHtml(it, k, kind, v, j + 2); });
+      h += '</tr>';
+    });
+    return h + '</table></div></div>';
+  }
+  function cellHtml(it, k, kind, cur, col) {
+    var dv = it.dv[col], id = 'f-' + k + '-' + col, lab = '';
+    if (!dv) {
+      var long = String(cur).length > 24;
+      return '<td class="' + (it.hl[col] ? 'hl ' : '') + (long ? 'wrap' : '') + '">' + esc(cur === true ? '☑' : cur === false ? '' : cur) + '</td>';
+    }
+    if (dv.box) return '<td><button class="' + (BOX_STYLE[kind + '|' + col] || '') + '" onclick="act(' + k + ',' + col + ')">' + esc(boxLabel(k, col)) + '</button></td>';
+    if (kind === 'ATT' && col === 6 && it.cells[3] !== '결석') return '<td></td>';   // 결석처리는 결석일 때만
+    if (dv.list) return '<td><span class="seg">' + dv.list.map(function (o) {
+      return '<button class="v-' + esc(o) + (o === cur ? ' on' : '') + '" onclick="pick(' + k + ',' + col + ',\'' + esc(o) + '\')">' + esc(o) + '</button>';
+    }).join('') + '</span></td>';
+    if (dv.date) return '<td><input type="date" id="' + id + '" min="' + esc(S.dash.today) + '" value="' + esc(/^\d{4}-\d{2}-\d{2}$/.test(cur) ? cur : '') + '"></td>';
+    if (dv.time) return '<td><select id="' + id + '"><option value="">시간</option>' + (S.dash.times || []).map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></td>';
+    if (dv.input === 'num') return '<td><input class="num" id="' + id + '" inputmode="numeric" placeholder="예: 230000" value="' + esc(cur) + '" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="act(' + k + ',' + col + ')"></td>';
+    return '<td><input id="' + id + '" value="' + esc(cur) + '" placeholder="' + esc(lab) + '"></td>';
+  }
+  function boxLabel(k, col) {
+    var it = S.items[k], sec = S.dash.sections.filter(function (s) { return s.items.indexOf(it) >= 0; })[0];
+    return (sec && sec.head[col - 2]) || '실행';
+  }
+  function pick(k, col, v) {
+    var it = S.items[k];
+    if (it.cells[col - 2] === v) return;
+    if (it.key.indexOf('PAY|') === 0 && col === 8 && v === '결제완료') {
+      var el = $('f-' + k + '-6');
+      if (el && el.value.trim() === '') { toast('결제금액을 먼저 넣어 주세요. (0원이면 0)', true); el.focus(); return; }
+    }
+    it.cells[col - 2] = v;
+    if (it.key.indexOf('ATT|') === 0 && col === 5) it.cells[4] = '';   // 결석이면 서버가 기본값(보강대기)을 넣음
+    act(k, col);
+  }
+  function rowVals(k) {
+    var it = S.items[k], v = {};
+    Object.keys(it.dv).forEach(function (c) {
+      var dv = it.dv[c], el = $('f-' + k + '-' + c);
+      if (dv.list) v[c] = it.cells[c - 2];
+      else if (el) v[c] = el.value;
+    });
+    return v;
+  }
+  function act(k, col, ans) {
+    var it = S.items[k];
+    ans = ans || [];
+    if (it.key.indexOf('PRE|') === 0 && col === 10 || it.key.indexOf('TR|') === 0 && col === 8) {
+      toast('이 등록은 3번 탭(회원 · 등록 · 체험)이 생기면 PC에서 돼요. 지금은 휴대폰 관리자앱이나 시트에서 해 주세요.', true); return;
+    }
+    call('v2adm_dashAct', [it.key, col, rowVals(k), ans], true).then(function (r) {
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) act(k, col, ans.concat([a])); else drawToday(); }); return; }
+      if (r.err) { toast(r.err, true); loadDash(); return; }
+      var m = (r.msgs || []).concat(r.notes || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+      toast(m.length ? m.join('\n') : '저장했어요');
+      if (r.dash) { S.dash = r.dash; S.sum = r.dash.sum; S.at = Date.now(); if (S.tab === 'today') drawToday(); }
+    }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(e.message, true); loadDash(true); });
+  }
+  function memoHtml(list) {
+    var h = '<div class="card memo"><h3>메모 <span class="muted" style="font-weight:400;font-size:12px">시트 대시보드 M열부터</span></h3>';
+    h += list.length ? list.map(function (x) { return '<div class="ml">' + esc(x) + '</div>'; }).join('') : '<div class="muted">메모 없음</div>';
+    return h + '<div class="add"><input id="memoIn" placeholder="한 줄 메모 추가" onkeydown="if(event.key===\'Enter\')memoAdd()"><button onclick="memoAdd()">추가</button></div></div>';
+  }
+  function memoAdd() {
+    var el = $('memoIn'), v = el.value.trim();
+    if (!v) { el.focus(); return; }
+    call('v2adm_memoAdd', [v], true).then(function (r) { S.dash.memo = r.memo; drawToday(); toast('메모를 추가했어요'); })
+      .catch(function (e) { toast(e.message, true); });
+  }
+
+  // ---------------- 1분마다 뒤에서 새로 받기 ----------------
+  //  다른 창을 보고 있거나, 입력 중이거나, 확인 창·저장 중이면 쉼
+  function editing() {
+    var a = document.activeElement;
+    return a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) || !$('ask').classList.contains('hidden') || S.saving > 0;
+  }
+  setInterval(function () {
+    if (document.hidden || !token() || S.tab !== 'today' || editing()) return;
+    if (Date.now() - S.at >= 60000) loadDash(true);
+  }, 10000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && token() && S.tab === 'today' && !editing() && Date.now() - S.at >= 60000) loadDash(true);
+  });
+
+  boot();
+</script>
+</body>
+</html>
