@@ -150,8 +150,14 @@
   function api(fn, args, retried) {
     var url = read(URL_KEY);
     if (!url) return Promise.reject(new Error('웹앱 주소가 없어요.'));
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
-      .then(function (r) { if (!r.ok) throw new Error('서버 연결 오류 (' + r.status + ')'); return r.json(); })
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 45000) : 0;   // 45초 넘으면 그만
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('서버 연결 오류 (' + r.status + ')'); return r.text(); })
+      .then(function (t) {
+        try { return JSON.parse(t); }
+        catch (e) { throw new Error('서버가 PC 화면용 답을 주지 않았어요. Apps Script에 PC입구 파일을 넣고 「새 버전」으로 배포했는지 확인해 주세요.'); }
+      })
       .then(function (o) {
         if (o.ok) return o.data;
         if (String(o.error).indexOf('LOGIN_EXPIRED') >= 0 && !retried && read(REM_KEY)) {
@@ -166,7 +172,8 @@
       })
       .catch(function (e) {
         if (String(e.message).indexOf('LOGIN_EXPIRED') >= 0) { setToken(''); showLogin('로그인 시간이 지났어요. 다시 로그인해 주세요.'); }
-        else if (/Failed to fetch|NetworkError|Load failed/.test(e.message)) e = new Error('서버에 닿지 않아요. 인터넷과 웹앱 주소를 확인해 주세요.');
+        else if (e.name === 'AbortError') e = new Error('서버가 45초 동안 답하지 않았어요. 잠시 뒤 다시 해 주세요.');
+        else if (/Failed to fetch|NetworkError|Load failed/.test(e.message)) e = new Error('서버에 닿지 않아요.\n① 웹앱 주소가 맞는지\n② Apps Script에 PC입구 파일을 넣고 「새 버전」으로 배포했는지\n③ 시트 메뉴가 잘 나오는지(안 나오면 어느 파일의 글자가 깨진 것) 확인해 주세요.');
         throw e;
       });
   }
@@ -216,7 +223,10 @@
     api('v2app_names', []).then(function (list) {
       var last = read('mapc_name');
       $('name').innerHTML = '<option value="">이름 고르기</option>' + (list || []).map(function (n) { return '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
-    }).catch(function (e) { $('loginMsg').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; });
+    }).catch(function (e) {
+      $('name').innerHTML = '<option value="">불러오지 못했어요 (아래 글 확인)</option>';
+      $('loginMsg').innerHTML = '<div class="msg">' + esc(e.message) + '</div><button style="margin-top:8px" onclick="$(\'name\').innerHTML=\'<option value=&quot;&quot;>불러오는 중…</option>\';loadNames()">다시 불러오기</button>';
+    });
   }
   function login() {
     var u = $('url').value.trim();
