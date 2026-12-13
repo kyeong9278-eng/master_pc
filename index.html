@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <!--
-  마스터아카데미 관리자 PC 화면 (② 뼈대·로그인 + 1 오늘 할 일, ③ 2 시간표·출결 — 2026-12-13)
+  마스터아카데미 관리자 PC 화면 (② 뼈대·로그인 + 1 오늘 할 일, ③ 2 시간표·출결, ④ 3 회원·등록·체험 — 2026-12-13)
   - 데이터·규칙·저장은 모두 구글 시트의 Apps Script(PC입구.gs 의 doPost)가 함. 이 파일에는 비밀번호·회원 정보가 없음
   - 웹앱 주소는 처음 열 때 한 번 넣고, 이 컴퓨터(브라우저)에만 저장
   - 관리자 비밀번호로만 로그인 (코치·기사 비밀번호는 서버가 거절)
@@ -140,6 +140,107 @@
   .rost td.none { background: #f3f3f3; }
   .wt td input[type=date] { width: 140px; }
 
+
+  /* 3 회원 · 등록 · 체험 (관리자앱 화면을 PC 크기로) */
+  .m3 { --brand: #1d6b3a; --brand-d: #13492a; --brand-l: #e8f3ec; --sub: #5b665f; --ink: #18211b; --ok: #15803d; --ok-l: #dcfce7; --warn: #c2410c; --warn-l: #ffedd5; --mute: #64748b; --info: #1d4ed8; --info-l: #dbeafe; --pur: #6d28d9; --pur-l: #ede9fe; --red-l: #fee2e2; --note: #fef9c3; }
+  .m3 { padding: 12px 20px 60px; }
+  .m3 button { white-space: nowrap; }
+  .m3 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .m3 .mgrid { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  .m3 .mside { position: sticky; top: 116px; max-height: calc(100vh - 130px); overflow: auto; }
+  .m3 .mcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .m3 .rgrid { display: grid; grid-template-columns: 1fr 400px; gap: 14px; align-items: start; }
+  .m3 .rside { position: sticky; top: 116px; }
+  .m3 .tgrid { display: grid; grid-template-columns: 1fr 420px; gap: 14px; align-items: start; }
+  .m3 .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .m3 label { display: block; font-size: 12px; font-weight: 700; color: var(--sub); margin: 10px 0 4px; }
+  .m3 input, .m3 select, .m3 textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; }
+  .m3 textarea { min-height: 70px; }
+  .m3 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .m3 .row1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .m3 .bignm { font-size: 22px; font-weight: 700; }
+  .m3 .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef1ee; color: #3e4a42; }
+  .m3 .b-체험 { background: var(--info-l); color: var(--info); } .m3 .b-보강 { background: var(--pur-l); color: var(--pur); } .m3 .b-특강 { background: var(--ok-l); color: var(--ok); }
+  .m3 .b-unpaid { background: var(--red-l); color: var(--red); }
+  .m3 .b-출석 { background: var(--ok-l); color: var(--ok); } .m3 .b-결석 { background: var(--red-l); color: var(--red); } .m3 .b-취소 { background: #eef1ee; color: var(--mute); } .m3 .b-예약 { background: var(--info-l); color: var(--info); }
+  .m3 .info { color: var(--sub); font-size: 13px; margin-top: 6px; }
+  .m3 .special { background: var(--note); border-radius: 8px; padding: 7px 10px; font-size: 13px; margin-top: 8px; }
+  .m3 .empty { text-align: center; color: var(--sub); padding: 30px 0; }
+  .m3 .kv { display: grid; grid-template-columns: 64px 1fr; gap: 3px 10px; font-size: 13px; margin-top: 8px; }
+  .m3 .kv dt { color: var(--sub); } .m3 .kv dd { margin: 0; }
+  .m3 .mrow { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 6px; background: #fff; }
+  .m3 .mrow.on { border-color: var(--brand); background: var(--brand-l); }
+  .m3 .mrow b { font-size: 15px; } .m3 .mrow span.s { color: var(--sub); font-size: 12px; display: block; }
+  .m3 .tkl { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .m3 .tkl button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 6px 9px; text-align: left; font-size: 12px; color: var(--sub); }
+  .m3 .tkl button b { display: block; color: var(--ink); font-size: 13px; }
+  .m3 .tkl button.on { border-color: var(--brand); background: var(--brand-l); }
+  .m3 .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .m3 .nums div { background: #f4f6f4; border-radius: 8px; padding: 6px 4px; text-align: center; }
+  .m3 .nums b { display: block; font-size: 17px; } .m3 .nums span { font-size: 11px; color: var(--sub); }
+  .m3 details.sec { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  .m3 details.sec > summary { padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; gap: 8px; }
+  .m3 details.sec > summary .cnt { margin-left: auto; color: var(--sub); font-size: 12px; }
+  .m3 .sb { padding: 0 12px 12px; }
+  .m3 .ln { font-size: 13px; padding: 6px 2px; color: var(--sub); }
+  .m3 .ses { border-top: 1px solid var(--line); padding: 7px 2px; }
+  .m3 .ses:first-child { border-top: 0; }
+  .m3 .ses .l1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .m3 .ses .d { font-weight: 700; }
+  .m3 .ses .s2 { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .m3 .ses .mv { margin-left: auto; font-size: 12px; padding: 3px 9px; }
+  .m3 .ses .mv.on { border-color: var(--warn); color: var(--warn); background: var(--warn-l); }
+  .m3 .ses .ed { margin-top: 6px; background: #fafbfa; border-radius: 8px; padding: 8px; }
+  .m3 .ses .ed .two { margin-top: 6px; }
+  .m3 .seg { display: inline-flex; flex-wrap: wrap; }
+  .m3 .pkd { border-top: 1px solid var(--line); padding: 8px 2px; font-size: 13px; }
+  .m3 .pkd:first-child { border-top: 0; }
+  .m3 .pkd .h { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+  .m3 .pkd .v { color: var(--sub); margin-top: 2px; }
+  .m3 .pkf { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .m3 .pkf .w { grid-column: 1 / -1; }
+  .m3 .pkf .cap { font-size: 11px; color: var(--sub); font-weight: 700; margin-bottom: 2px; }
+  .m3 .ntc { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .m3 .ntc button.on, .m3 .chips2 button.on, .m3 .slots button.on { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .m3 .ntxt { min-height: 240px; font-size: 13px; line-height: 1.55; background: #fafbfa; }
+  .m3 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .m3 .slots button { padding: 5px 4px; line-height: 1.25; font-weight: 700; }
+  .m3 .slots button small, .m3 .chips2 button small { display: block; font-weight: 400; color: var(--sub); font-size: 11px; }
+  .m3 .slots button.on small, .m3 .chips2 button.on small { color: #d7eadf; }
+  .m3 .slots button.full:not(.on) { border-color: #f3c4c4; } .m3 .slots button.full:not(.on) small { color: var(--red); }
+  .m3 .slots button.sp small { color: var(--pur); }
+  .m3 .chips2 { display: flex; flex-wrap: wrap; gap: 6px; }
+  .m3 .chips2 button { text-align: left; font-weight: 700; }
+  .m3 .pv { background: #f6f7f6; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; white-space: pre-wrap; min-height: 36px; }
+  .m3 .pv .er { color: var(--red); font-weight: 700; } .m3 .pv .wn { color: var(--warn); }
+  .m3 .go { width: 100%; margin-top: 10px; padding: 9px; background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+  .m3 .go.danger { background: var(--red); border-color: var(--red); }
+  .m3 .go.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  .m3 .sel1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--brand-l); border-radius: 8px; padding: 8px 10px; font-weight: 700; }
+  .m3 .tg { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 12px; color: var(--ink); font-size: 14px; }
+  .m3 .tg input { width: 18px; height: 18px; }
+  .m3 .pvt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .m3 .pvt td { padding: 5px 4px; border-top: 1px solid var(--line); white-space: normal; }
+  .m3 .pvt td:first-child { color: var(--sub); width: 90px; white-space: nowrap; }
+  .m3 .pvt tr.tot td { font-weight: 700; font-size: 15px; color: var(--brand-d); }
+  .m3 .errs div { color: var(--red); font-weight: 700; font-size: 13px; margin-top: 4px; } .m3 .wrns div { color: var(--warn); font-size: 13px; margin-top: 4px; }
+  .m3 .ex { font-size: 12px; color: var(--sub); margin-top: 6px; }
+  .m3 .ok { background: var(--note); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; white-space: pre-wrap; }
+  .m3 h4 { margin: 14px 0 6px; font-size: 14px; }
+  .m3 .rr { border-top: 1px solid var(--line); padding: 6px 2px; font-size: 13px; }
+  .m3 .rr:first-child { border-top: 0; }
+  .m3 .rr .s { color: var(--sub); font-size: 12px; }
+  .m3 .rr.best { background: var(--ok-l); border-radius: 8px; padding: 6px 8px; border-top: 0; }
+  .m3 .seat { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 12px; }
+  .m3 .seat td, .m3 .seat th { border: 1px solid var(--line); border-radius: 6px; text-align: center; padding: 4px 0; white-space: normal; }
+  .m3 .seat td.no { background: #f1f3f1; } .m3 .seat td.full { background: #fde2e1; }
+  .m3 .ttab tr { cursor: pointer; }
+  .m3 .ttab tr.on td { background: #e7f2eb; }
+  .m3 .pill { display: flex; flex-wrap: wrap; gap: 6px; }
+  .m3 .pill button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .nmlink { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .nmlink:hover { color: var(--g); }
+
   /* 알림 · 확인 창 */
   #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 20; max-width: 440px; }
   .toast { background: var(--gd); color: #fff; padding: 10px 12px; border-radius: 10px; white-space: pre-line; box-shadow: 0 4px 16px rgba(0,0,0,.15); display: flex; gap: 10px; align-items: flex-start; }
@@ -244,12 +345,18 @@
   }
   /** 확인 창. cb('YES' / 'NO' / '') — 서버가 { ask, askType } 을 주면 답을 붙여 다시 부름 */
   function askDlg(text, type, cb) {
-    var bt = type === 'YES_NO_CANCEL' ? [['', '취소'], ['NO', '아니요'], ['YES', '예', 'main']] : [['', '아니요'], ['YES', '예', 'main']];
+    var bt = type === 'YES_NO_CANCEL' ? [['', '취소'], ['NO', '아니요'], ['YES', '예', 'main']] : type === 'OK' ? [['OK', '확인', 'main']] : type === 'INPUT' ? [[null, '취소'], ['IN', '확인', 'main']] : [['', '아니요'], ['YES', '예', 'main']];
     $('askText').textContent = text;
+    if (type === 'INPUT') $('askText').innerHTML = esc(text) + '<input id="askIn" style="width:100%;margin-top:10px" onkeydown="if(event.key===\'Enter\')$(\'askBt\').lastChild.click()">';
     $('askBt').innerHTML = bt.map(function (b, i) { return '<button class="' + (b[2] || '') + '" data-i="' + i + '">' + esc(b[1]) + '</button>'; }).join('');
     $('ask').classList.remove('hidden');
+    if (type === 'INPUT') $('askIn').focus();
     Array.prototype.forEach.call($('askBt').children, function (el) {
-      el.onclick = function () { $('ask').classList.add('hidden'); cb(bt[+el.getAttribute('data-i')][0]); };
+      el.onclick = function () {
+        var v = bt[+el.getAttribute('data-i')][0];
+        if (v === 'IN') v = $('askIn').value.trim();
+        $('ask').classList.add('hidden'); cb(v);
+      };
     });
   }
 
@@ -333,6 +440,7 @@
     try { history.replaceState(null, '', '#' + t); } catch (e) {}
     if (t === 'today') drawToday();
     else if (t === 'sched') schedOpen();
+    else if (t === 'mem') m3Open();
     else {
       var name = TABS.filter(function (x) { return x[0] === t; })[0][1];
       $('main').innerHTML = '<div class="card soon"><h2>' + esc(name) + '</h2><p>이 탭은 다음 단계에서 만들어요.</p><p class="muted">그동안은 휴대폰 관리자앱이나 시트에서 해 주세요.</p></div>';
@@ -398,7 +506,11 @@
       var kind = it.key.split('|')[0];
       var cls = it.done ? 'done' : (kind === 'ATT' && it.cells[3] === '출석' ? 'att' : '');
       h += '<tr class="' + cls + '">';
-      it.cells.forEach(function (v, j) { if (show[j]) h += cellHtml(it, k, kind, v, j + 2); });
+      it.cells.forEach(function (v, j) {
+        if (!show[j]) return;
+        if (cols[j] === '이름' && v && !it.dv[j + 2] && kind !== 'TR') h += '<td><span class="nmlink" title="회원 화면 열기" onclick="goMemByName(\'' + esc(String(v).replace(/'/g, '')) + '\')">' + esc(v) + '</span></td>';
+        else h += cellHtml(it, k, kind, v, j + 2);
+      });
       h += '</tr>';
     });
     return h + '</table></div></div>';
@@ -446,9 +558,8 @@
   function act(k, col, ans) {
     var it = S.items[k];
     ans = ans || [];
-    if (it.key.indexOf('PRE|') === 0 && col === 10 || it.key.indexOf('TR|') === 0 && col === 8) {
-      toast('이 등록은 3번 탭(회원 · 등록 · 체험)이 생기면 PC에서 돼요. 지금은 휴대폰 관리자앱이나 시트에서 해 주세요.', true); return;
-    }
+    if (it.key.indexOf('PRE|') === 0 && col === 10) return preOpen(it.key.slice(4));   // 바꿔서 등록 → 3번 탭 등록 칸
+    if (it.key.indexOf('TR|') === 0 && col === 8) return trialOpen(it.key.slice(3), (it.cells[2] || '') + ' (' + (it.cells[0] || '') + ')');   // 회원 만들고 등록
     call('v2adm_dashAct', [it.key, col, rowVals(k), ans], true).then(function (r) {
       if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) act(k, col, ans.concat([a])); else drawToday(); }); return; }
       if (r.err) { toast(r.err, true); loadDash(); return; }
@@ -681,6 +792,604 @@
         W.at[d] = 0; W.at[x.date] = 0; S.at = 0; loadWaits(); loadWeek(false);
       }).catch(function (e) { toast(e.message, true); });
     });
+  }
+
+
+  // ---------------- 3 회원 · 등록 · 체험 (관리자앱 회원·등록·상담 + 코치앱 체험과 같은 서버 함수) ----------------
+  //  작은 버튼: [회원] [새 등록] [체험신청] [상담]. 화면 글·규칙은 관리자앱과 같고 PC에 맞게 두 칸으로 놓음
+  var M3 = { sub: 'mem' };
+  var SAVE_FN = { v2adm_memAct: 1, v2adm_register: 1, v2adm_trialMember: 1, v2app_trialSave: 1 };
+  /** 관리자앱 run 과 같은 모양: 실패하면 알림 */
+  function run(fn, args, ok, fail) {
+    return call(fn, args, !!SAVE_FN[fn]).then(ok).catch(function (e) {
+      if (String(e.message).indexOf('LOGIN_EXPIRED') >= 0) return;
+      if (fail) fail(e); else toast(e.message, true);
+    });
+  }
+  function lab(t) { return '<label>' + esc(t) + '</label>'; }
+  function keepScroll(fn) { var y = window.scrollY; fn(); window.scrollTo(0, y); }
+  function dn(d) { var p = d.split('-').map(Number); return '일월화수목금토'[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()]; }
+  function copyText(id) {
+    var el = $(id); if (!el) return;
+    var ok = function () { toast('복사했어요. 카톡에 붙여넣기 하세요.'); };
+    var old = function () { el.removeAttribute('readonly'); el.select(); var r = false; try { r = document.execCommand('copy'); } catch (e) {} el.setAttribute('readonly', ''); r ? ok() : toast('글 상자를 눌러 전체 선택(Ctrl+A) 후 복사(Ctrl+C)해 주세요.', true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(ok, old); else old();
+  }
+  /** 처리 결과: 짧으면 알림, 길면 창 */
+  function doneDlg(r) {
+    var m = (r.msgs || []).concat(r.notes || []).filter(function (x, i, a) { return x !== undefined && x !== null && a.indexOf(x) === i; });
+    var txt = m.join('\n').replace(/^\n+|\n+$/g, '');
+    if (!txt) { toast('저장했어요'); return; }
+    if (txt.split('\n').length <= 2 && txt.length < 80) toast(txt); else askDlg('✅ 처리했어요\n\n' + txt, 'OK', function () {});
+  }
+
+  function m3Open(sub) {
+    if (sub) M3.sub = sub;
+    if (M3.sub === 'trial' && !TR.list) trLoad();
+    if (M3.sub === 'cs' && !CS.d) csLoad();
+    drawM3();
+  }
+  function m3Bar() {
+    var b = function (k, t) { return '<button class="' + (M3.sub === k ? 'on' : '') + '" onclick="m3Open(\'' + k + '\')">' + t + '</button>'; };
+    return '<div class="wbar"><span class="sub">' + b('mem', '회원') + ' ' + b('reg', '＋ 새 등록') + ' ' + b('trial', '체험신청' + (TR.list ? ' ' + TR.list.length : '')) + ' ' + b('cs', '상담') + '</span><span class="sp"></span></div>';
+  }
+  function drawM3() {
+    if (S.tab !== 'mem') return;
+    var body = M3.sub === 'reg' ? regBody() : M3.sub === 'trial' ? trBody() : M3.sub === 'cs' ? csBody() : memBody();
+    $('main').innerHTML = m3Bar() + '<div class="m3">' + body + '</div>';
+    if (M3.sub === 'mem' && M.v) Object.keys(M.open).forEach(function (k) { if (M.open[k]) prevLoad(k); });
+    if (M3.sub === 'reg' && R.o && !R.pv && (R.f.mid || R.f.kind || R.f.slotKeys.length)) regPrev();
+    if (M3.sub === 'mem' && !M.v && M.list === null) { var el = $('mq'); if (el) el.focus(); }
+  }
+  /** 다른 탭에서 회원 열기 */
+  function goMember(mid, pid) { M3.sub = 'mem'; showTab('mem'); memLoad(mid, pid || ''); }
+  function goMemByName(name) {
+    name = String(name || '').trim(); if (!name) return;
+    M.q = name; M3.sub = 'mem'; showTab('mem');
+    run('v2adm_memFind', [name], function (list) { M.list = list; if (list.length === 1) memLoad(list[0].mid, ''); else drawM3(); });
+  }
+
+  // ----- 회원 (관리자앱 2단계와 같음) -----
+  var M = { q: '', list: null, v: null, notice: '', sel: {}, f: {}, open: {}, pkEdit: '', once: null, pv: {} };
+  var MQ_T = null;
+  function memBody() {
+    var h = '<div class="mgrid"><div class="card mside"><input id="mq" type="search" placeholder="이름 · 회원번호 · 학부모 번호 4자리" value="' + esc(M.q) + '" oninput="clearTimeout(MQ_T);MQ_T=setTimeout(memFind,400)" onkeydown="if(event.key===\'Enter\'){clearTimeout(MQ_T);memFind()}">';
+    if (M.list === null) h += '<div class="info">학생 이름이나 학부모 전화번호 뒷자리로 찾아요</div>';
+    else if (!M.list.length) h += '<div class="info">찾는 회원이 없어요</div>';
+    else h += M.list.map(function (x, i) {
+      return '<button class="mrow' + (M.v && M.v.mid === x.mid ? ' on' : '') + '" onclick="memOpen(' + i + ')"><b>' + esc(x.name) + '</b> <span class="badge">' + esc(x.status) + '</span><span class="s">' + esc([x.grade, x.mid, x.tk].filter(Boolean).join(' · ')) + '</span></button>';
+    }).join('');
+    h += '<button class="go ghost" onclick="regStart()">＋ 새 수강권 등록</button></div><div>';
+    h += M.v ? memberHtml() : '<div class="card empty">왼쪽에서 회원을 찾아 고르세요.</div>';
+    return h + '</div></div>';
+  }
+  function memFind() {
+    var el = $('mq'); M.q = el ? el.value.trim() : M.q;
+    if (!M.q) { M.list = null; drawM3(); return; }
+    var q = M.q;
+    run('v2adm_memFind', [q], function (list) {
+      if (q !== M.q) return;
+      M.list = list;
+      var a = document.activeElement && document.activeElement.id === 'mq', pos = a ? document.activeElement.selectionStart : 0;
+      if (list.length === 1 && (!M.v || M.v.mid !== list[0].mid)) memLoad(list[0].mid, ''); else keepScroll(drawM3);
+      if (a && $('mq')) { $('mq').focus(); try { $('mq').setSelectionRange(pos, pos); } catch (e) {} }
+    });
+  }
+  function memOpen(i) { memLoad(M.list[i].mid, ''); }
+  function memLoad(mid, pid) {
+    run('v2adm_member', [mid, pid || '', M.notice], function (v) { setView(v); window.scrollTo(0, 0); });
+  }
+  function setView(v) {
+    var keepPid = M.v && M.v.pid === v.pid;
+    M.v = v; M.notice = v.notice; M.sel = {}; M.pkEdit = ''; M.once = null;
+    if (!keepPid) M.open = {};
+    M.pv = {};
+    resetForm();
+    if (M.list && !M.list.some(function (x) { return x.mid === v.mid; })) M.list.unshift({ mid: v.mid, name: v.name, status: v.status, grade: v.grade, tk: '' });
+    if (M.list === null) M.list = [{ mid: v.mid, name: v.name, status: v.status, grade: v.grade, tk: '' }];
+    drawM3();
+  }
+  function resetForm() {
+    var p = M.v.panel;
+    M.f = { from: '', codes: p ? p.slots.filter(function (x) { return x.on; }).map(function (x) { return x.code; }) : [], pt: {},
+      kind: '', adate: '', atime: '', amode: p ? p.addModes[0] : '', dfrom: '', zmode: p && p.pzModes.length ? p.pzModes[0] : '', zfrom: '', zback: '', zwhy: '',
+      sdate: '', wslot: '', wfrom: '', wpt: '' };
+    if (p) M.f.codes.forEach(function (c) { var d = c.charAt(0); if (p.pkDays[d] && M.f.pt[d] === undefined) M.f.pt[d] = p.pkTimes[d] || ''; });
+  }
+  function memRefresh() { memLoad(M.v.mid, M.v.pid); }
+  function tkOf(pid) { return (M.v.tickets || []).filter(function (t) { return t.id === pid; })[0]; }
+  function memberHtml() {
+    var v = M.v, t = tkOf(v.pid), h = '';
+    // 위: 이름 · 연락처 · 버튼
+    h += '<div class="card"><div class="row1"><span class="bignm">' + esc(v.name) + '</span><span class="badge">' + esc(v.status) + '</span><span class="badge">' + esc(v.grade) + '</span><span class="badge">' + esc(v.mid) + '</span>' +
+      '<span style="margin-left:auto;display:flex;gap:6px"><button onclick="regStart(\'' + esc(v.mid) + '\',\'' + esc(v.name) + '\')">＋ 이 회원 새 수강권 등록</button><button onclick="memRefresh()">새로고침</button></span></div><dl class="kv">';
+    h += '<dt>학부모</dt><dd>' + esc(v.parent || '-') + (v.phone ? ' · ' + esc(v.phone) : '') + '</dd>';
+    if (v.phone2) h += '<dt>학생</dt><dd>' + esc(v.phone2) + '</dd>';
+    if (v.addr) h += '<dt>주소</dt><dd>' + esc(v.addr) + '</dd>';
+    h += '</dl>';
+    if (v.special) h += '<div class="special">⚠ ' + esc(v.special) + '</div>';
+    h += '</div><div class="mcols"><div>';
+    // 왼쪽: 수강권 · 다가오는 수업 · 지난 수업
+    h += '<div class="card"><b>🎫 수강권</b>';
+    if (!v.tickets.length) h += '<div class="info">수강권 없음</div>';
+    else {
+      h += '<div class="tkl" style="margin-top:8px">' + v.tickets.map(function (x) {
+        return '<button class="' + (x.id === v.pid ? 'on' : '') + '" onclick="memLoad(\'' + esc(v.mid) + '\',\'' + esc(x.id) + '\')"><b>' + esc(x.kind + ' ' + x.sched) + '</b>' + esc(x.id + ' · ' + x.state) + '</button>';
+      }).join('') + '</div>';
+      if (t) {
+        h += '<div class="row1"><b>' + esc(t.id) + '</b><span class="badge ' + (t.pay === '미결제' ? 'b-unpaid' : '') + '">' + esc(t.pay) + (t.amount !== '' && t.amount !== null && t.amount !== undefined ? ' ' + Number(String(t.amount).replace(/[^0-9\-]/g, '') || 0).toLocaleString() + '원' : '') + '</span><span class="badge">' + esc(t.state) + '</span></div>';
+        h += '<div class="info">' + esc((t.start || '-') + ' ~ ' + (t.exp || '-')) + '</div>';
+        h += '<div class="nums"><div><b>' + esc(t.total) + '</b><span>총</span></div><div><b>' + esc(t.used) + '</b><span>사용</span></div><div><b>' + esc(t.remain) + '</b><span>잔여</span></div><div><b>' + esc(t.wait) + '</b><span>보강대기</span></div></div>';
+      }
+    }
+    h += '</div>';
+    h += nextHtml();
+    h += '<details class="sec"><summary>🕘 지난 수업<span class="cnt">' + v.past.length + '</span></summary><div class="sb">' +
+      (v.past.length ? v.past.map(function (x) { return sesHtml(x, false); }).join('') : '<div class="ln">없음</div>') + '</div></details>';
+    // 오른쪽: 수강권 관리 · 픽업 · 안내문
+    h += '</div><div>' + toolsHtml() + pickHtml() + noticeHtml() + '</div></div>';
+    return h;
+  }
+  function sesHtml(x, can) {
+    var h = '<div class="ses"><div class="l1"><span class="d">' + esc(x.date.slice(5) + ' (' + x.dn + ') ' + x.time) + '</span><span class="badge ' + (x.type !== '정규' ? 'b-' + esc(x.type) : '') + '">' + esc(x.type) + '</span>' +
+      '<span class="badge b-' + esc(x.att) + '">' + esc(x.att) + (x.proc ? ' · ' + esc(x.proc) : '') + '</span>';
+    var sel = M.sel[x.sid];
+    if (can && x.att === '예약') h += '<button class="mv' + (sel ? ' on' : '') + '" onclick="selToggle(\'' + esc(x.sid) + '\')">' + (sel ? esc(sel.act) : '옮기기·삭제') + '</button>';
+    h += '</div>';
+    var s2 = [x.pid, x.pk, x.note].filter(Boolean).join(' · ');
+    if (s2) h += '<div class="s2">' + esc(s2) + '</div>';
+    if (can && sel) {
+      h += '<div class="ed"><span class="seg">' + ['옮기기', '삭제'].map(function (o) { return '<button class="' + (sel.act === o ? 'on' : '') + '" onclick="selAct(\'' + esc(x.sid) + '\',\'' + o + '\')">' + o + '</button>'; }).join('') +
+        '<button onclick="selToggle(\'' + esc(x.sid) + '\')">그대로</button></span>';
+      if (sel.act === '옮기기') h += '<div class="two"><input type="date" min="' + esc(M.v.today) + '" value="' + esc(sel.d) + '" oninput="M.sel[\'' + esc(x.sid) + '\'].d=this.value">' +
+        timeSel(sel.tm || x.time, 'M.sel[\'' + esc(x.sid) + '\'].tm=this.value') + '</div>';
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function timeSel(cur, on) {
+    var ts = (M.v.panel && M.v.panel.times) || [];
+    if (cur && ts.indexOf(cur) < 0) ts = ts.concat([cur]);
+    return '<select onchange="' + on + '"><option value="">시간</option>' + ts.map(function (x) { return '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+  }
+  function nextHtml() {
+    var v = M.v, n = Object.keys(M.sel).length;
+    var h = '<details class="sec" open><summary>📅 다가오는 수업<span class="cnt">' + v.next.length + '</span></summary><div class="sb">';
+    h += v.next.length ? v.next.map(function (x) { return sesHtml(x, true); }).join('') : '<div class="ln">없음</div>';
+    if (n) h += '<button class="go" onclick="rowsRun()">고른 ' + n + '개 실행 (확인 창이 떠요)</button>';
+    return h + '</div></details>';
+  }
+  function selToggle(sid) {
+    var x = M.v.next.filter(function (y) { return y.sid === sid; })[0];
+    if (M.sel[sid]) delete M.sel[sid]; else M.sel[sid] = { act: '옮기기', d: '', tm: x ? x.time : '' };
+    keepScroll(drawM3);
+  }
+  function selAct(sid, a) { M.sel[sid].act = a; keepScroll(drawM3); }
+  function rowsRun() {
+    var items = Object.keys(M.sel).map(function (sid) { var x = M.sel[sid]; return { sid: sid, act: x.act, d: x.d, tm: x.tm }; });
+    memAct('rows', { items: items });
+  }
+  // 공용 실행: 확인 창 → 저장 → 회원 화면 새로
+  function memAct(what, f, ans) {
+    ans = ans || [];
+    run('v2adm_memAct', [M.v.mid, M.v.pid, what, f, ans, M.notice], function (r) {
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) memAct(what, f, ans.concat([a])); }); return; }
+      if (r.err) { askDlg(r.err, 'OK', function () {}); return; }
+      var y = window.scrollY;
+      setView(r.view); window.scrollTo(0, y);
+      doneDlg(r); dataChanged();
+    });
+  }
+  /** 저장한 뒤: 다른 탭 숫자·시간표를 다음에 새로 받게 */
+  function dataChanged() { S.at = 0; if (typeof W !== 'undefined') { W.at = {}; W.waits = null; } }
+  // 🚐 픽업
+  function pickHtml() {
+    var v = M.v, h = '';
+    var canOnce = v.next.some(function (x) { return x.att === '예약'; });
+    if (!v.pick.length && !canOnce) return '';
+    h += '<details class="sec"' + (M.pkEdit || M.once ? ' open' : '') + '><summary>🚐 픽업<span class="cnt">' + v.pick.length + '요일</span></summary><div class="sb">';
+    if (!v.pick.length) h += '<div class="ln">픽업 정보 없음 (픽업 수강권이 없어요)</div>';
+    v.pick.forEach(function (p) {
+      var x = p.vals, ed = M.pkEdit === p.day;
+      h += '<div class="pkd"><div class="h"><span>' + esc(p.day) + '요일</span><button onclick="pkEditT(\'' + p.day + '\')">' + (ed ? '닫기' : '고치기') + '</button></div>';
+      if (!ed) h += '<div class="v">등원 ' + esc([x[0] || '-', x[1], x[2]].filter(Boolean).join(' ')) + ' · 하원 ' + esc([x[3] || '-', x[4]].filter(Boolean).join(' ')) + '</div>';
+      else h += pkForm('pkb', x) + '<div class="info">고치면 앞으로의 ' + esc(p.day) + '요일 예약 수업에도 모두 들어가요 (그날만 바꾼 수업은 그대로)</div><button class="go" onclick="pkSave(\'' + p.day + '\')">' + esc(p.day) + '요일 저장</button>';
+      h += '</div>';
+    });
+    if (canOnce) {
+      h += '<div class="pkd"><div class="h"><span>그날만 바꾸기</span>' + (M.once ? '<button onclick="M.once=null;keepScroll(drawM3)">닫기</button>' : '') + '</div>';
+      h += '<select style="margin-top:6px" onchange="onceSel(this.value)"><option value="">수업 날짜 고르기</option>' + v.next.filter(function (x) { return x.att === '예약'; }).map(function (x) {
+        return '<option value="' + esc(x.sid) + '"' + (M.once && M.once.sid === x.sid ? ' selected' : '') + '>' + esc(x.date + ' (' + x.dn + ') ' + x.time) + '</option>';
+      }).join('') + '</select>';
+      if (M.once) h += pkForm('pko', M.once.vals) + '<div class="info">이 수업 하나만 바뀌어요 (기본 정보는 그대로)</div><button class="go" onclick="onceSave()">그날만 적용</button>';
+      h += '</div>';
+    }
+    return h + '</div></details>';
+  }
+  function pkForm(id, x) {
+    var cars = M.v.cars || [];
+    var car = function (k, cur) {
+      var list = cars.slice(); if (cur && list.indexOf(cur) < 0) list.push(cur);
+      return '<select id="' + id + k + '"><option value="">없음</option>' + list.map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
+    };
+    return '<div class="pkf"><div><div class="cap">등원 호차</div>' + car(0, x[0]) + '</div><div><div class="cap">등원 시간</div><input id="' + id + '1" placeholder="15:30" value="' + esc(x[1]) + '"></div>' +
+      '<div class="w"><div class="cap">승차지</div><input id="' + id + '2" value="' + esc(x[2]) + '"></div>' +
+      '<div><div class="cap">하원 호차</div>' + car(3, x[3]) + '</div><div><div class="cap">하차지</div><input id="' + id + '4" value="' + esc(x[4]) + '"></div></div>';
+  }
+  function pkRead(id) { return [0, 1, 2, 3, 4].map(function (k) { var el = $(id + k); return el ? el.value.trim() : ''; }); }
+  function pkEditT(d) { M.pkEdit = M.pkEdit === d ? '' : d; keepScroll(drawM3); }
+  function pkSave(d) { memAct('pkBase', { day: d, vals: pkRead('pkb') }); }
+  function onceSel(sid) {
+    var x = M.v.next.filter(function (y) { return y.sid === sid; })[0];
+    M.once = x ? { sid: sid, vals: x.pkv.slice() } : null; keepScroll(drawM3);
+  }
+  function onceSave() { memAct('pkOnce', { sid: M.once.sid, vals: pkRead('pko') }); }
+  // 📝 안내문
+  function noticeHtml() {
+    var v = M.v;
+    return '<details class="sec"' + (M.open.notice ? ' open' : '') + ' ontoggle="M.open.notice=this.open"><summary>📝 안내문</summary><div class="sb">' +
+      '<div class="ntc">' + v.notices.map(function (n, i) { return '<button class="' + (n === v.notice ? 'on' : '') + '" onclick="noticePick(' + i + ')">' + esc(n) + '</button>'; }).join('') + '</div>' +
+      '<textarea class="ntxt" id="ntxt" readonly>' + esc(v.noticeText) + '</textarea><button class="go" onclick="copyText(\'ntxt\')">전체 복사 (카톡에 붙여넣기)</button></div></details>';
+  }
+  function noticePick(i) { M.notice = M.v.notices[i]; M.open.notice = true; memLoad(M.v.mid, M.v.pid); }
+  // 🛠 수강권 관리
+  var TOOLS = [
+    ['sched', '🔁 남은 일정 바꾸기'], ['kind', '① 권종 바꾸기'], ['add', '② 수업 추가'], ['del', '③ 남은 예약 지우기'],
+    ['pz', '④ 휴원 · 연기'], ['sd', '⑤ 시작일 미루기'], ['wd', '⑥ 요일 추가']
+  ];
+  var PV_OF = { sched: 'sched', kind: 'tk', add: 'tk', del: 'tk', pz: 'pz', sd: 'sd', wd: 'sd' };
+  function toolsHtml() {
+    var p = M.v.panel;
+    if (!p) return '';
+    var h = '<div style="font-weight:700;margin:0 2px 8px">🛠 수강권 관리 · ' + esc(p.pid) + '</div>';
+    TOOLS.forEach(function (t) {
+      if ((t[0] === 'pz' && !p.pzOk) || ((t[0] === 'sd' || t[0] === 'wd') && !p.sd)) return;
+      var tl = t[0] === 'sched' && p.tbd ? '📅 날짜 정하기 (날짜 미정 수강권)' : t[1];
+      h += '<details class="sec"' + (M.open[t[0]] ? ' open' : '') + ' ontoggle="toolToggle(\'' + t[0] + '\',this.open)"><summary>' + esc(tl) + '</summary><div class="sb" id="tb-' + t[0] + '">' + toolBody(t[0]) + '</div></details>';
+    });
+    return h;
+  }
+  function toolToggle(k, open) { M.open[k] = open; if (open) prevLoad(k); }
+  function fIn(key, type, extra) {
+    return '<input type="' + (type || 'text') + '" value="' + esc(M.f[key] || '') + '" oninput="fSet(\'' + key + '\',this.value)" ' + (extra || '') + '>';
+  }
+  function fSel(key, list, ph) {
+    return '<select onchange="fSet(\'' + key + '\',this.value)">' + (ph ? '<option value="">' + esc(ph) + '</option>' : '') + list.map(function (x) { return '<option' + (x === M.f[key] ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+  }
+  function fSeg(key, list) {
+    return '<span class="seg">' + list.map(function (x, i) { return '<button class="' + (x === M.f[key] ? 'on' : '') + '" onclick="fSegSet(\'' + key + '\',' + i + ')">' + esc(x.replace(/ \(.*\)$/, '')) + '</button>'; }).join('') + '</span>';
+  }
+  function fSegSet(key, i) { var p = M.v.panel; var list = key === 'amode' ? p.addModes : p.pzModes; fSet(key, list[i]); redrawTool(key === 'amode' ? 'add' : 'pz'); }
+  function fSet(key, val) {
+    M.f[key] = val;
+    if (key === 'wslot') {   // 고른 요일의 지금 등원 시간을 미리 넣음
+      var p = M.v.panel, d = val.charAt(0);
+      M.f.wpt = p.pkDays[d] ? (p.pkTimes[d] || '') : '';
+      redrawTool('wd');
+    }
+    var k = ({ from: 'sched', kind: 'kind', adate: 'add', atime: 'add', amode: 'add', dfrom: 'del', zmode: 'pz', zfrom: 'pz', zback: 'pz', zwhy: 'pz', sdate: 'sd', wslot: 'wd', wfrom: 'wd', wpt: 'wd' })[key];
+    if (k) prevSoon(k);
+  }
+  function redrawTool(k) { var el = $('tb-' + k); if (el) el.innerHTML = toolBody(k); prevLoad(k); }
+  function toolBody(k) {
+    var p = M.v.panel, f = M.f, h = '';
+    if (k === 'sched') {
+      h += lab(p.tbd ? '시작일 (비우면 내일)' : '바꿀 날짜 (비우면 내일)') + fIn('from', 'date', 'min="' + esc(M.v.today) + '"');
+      h += lab((p.tbd ? '요일·시간' : '새 요일·시간') + ' (누르면 켜짐/꺼짐 · 숫자는 지금 인원/정원)') + '<div class="slots">' + p.slots.map(function (x, i) {
+        return '<button class="' + (f.codes.indexOf(x.code) >= 0 ? 'on' : '') + '" onclick="slotT(' + i + ')">' + esc(x.label) + (x.cap !== '' ? '<small>' + esc(x.n + '/' + x.cap) + '</small>' : '') + '</button>';
+      }).join('') + '</div>';
+      var days = f.codes.map(function (c) { return c.charAt(0); }).filter(function (d, i, a) { return a.indexOf(d) === i && p.pkDays[d]; });
+      days.forEach(function (d) {
+        if (f.pt[d] === undefined) f.pt[d] = p.pkTimes[d] || '';
+        h += lab('🚐 ' + d + '요일 등원 시간' + (p.pkHas[d] ? '' : ' (새 요일)')) + '<input placeholder="15:30" value="' + esc(f.pt[d]) + '" oninput="M.f.pt[\'' + d + '\']=this.value;prevSoon(\'sched\')">';
+      });
+      return h + pvBox(k) + '<button class="go" onclick="toolGo(\'sched\')">' + (p.tbd ? '날짜 정하기' : '변경하기') + '</button>';
+    }
+    if (k === 'kind') return lab('새 권종') + fSel('kind', p.kinds, '권종 고르기') + pvBox(k) + '<button class="go" onclick="toolGo(\'KGO\')">권종 바꾸기</button>';
+    if (k === 'add') return '<div class="two"><div>' + lab('날짜') + fIn('adate', 'date') + '</div><div>' + lab('시간') + fSel('atime', p.times, '시간') + '</div></div>' +
+      lab('방식') + fSeg('amode', p.addModes) + pvBox(k) + '<button class="go" onclick="toolGo(\'AGO\')">추가하기</button>';
+    if (k === 'del') return lab('이 날짜부터 (비우면 내일)') + fIn('dfrom', 'date', 'min="' + esc(M.v.today) + '"') +
+      '<div class="info">특정 날만 지우려면 왼쪽 📅 다가오는 수업에서 \'옮기기·삭제\'를 쓰세요</div>' + pvBox(k) + '<button class="go danger" onclick="toolGo(\'DGO\')">이 날짜부터 모두 지우기</button>';
+    if (k === 'pz') {
+      if (p.pz && !p.pz.expired) return '<div class="special">잠정연기 중 · ' + esc(p.pz.from) + '부터 · 보관 ' + esc(p.pz.n) + '회' + (p.pz.why ? ' · 사유: ' + esc(p.pz.why) : '') + '</div>' +
+        lab('복귀일') + fIn('zback', 'date', 'min="' + esc(M.v.today) + '"') + lab('메모 (비워도 돼요)') + fIn('zwhy') + pvBox(k) + '<button class="go" onclick="toolGo(\'ZRET\')">복귀하기</button>';
+      if (p.pz && p.pz.expired) return '<div class="info">이 수강권은 ' + esc(p.pz.expired) + '에 만료했어요</div>';
+      var conf = String(f.zmode).indexOf('잠정') !== 0;
+      return lab('연기 방식') + fSeg('zmode', p.pzModes) + lab('쉬는 시작일 (비우면 내일)') + fIn('zfrom', 'date', 'min="' + esc(M.v.today) + '"') +
+        (conf ? lab('복귀일') + fIn('zback', 'date', 'min="' + esc(M.v.today) + '"') : '') + lab('사유 (비워도 돼요)') + fIn('zwhy') + pvBox(k) + '<button class="go" onclick="toolGo(\'ZGO\')">연기하기</button>';
+    }
+    if (k === 'sd') return lab('새 시작일') + fIn('sdate', 'date', 'min="' + esc(M.v.today) + '"') + pvBox(k) + '<button class="go" onclick="toolGo(\'SGO\')">시작일 바꾸기</button>';
+    if (k === 'wd') {
+      var d = f.wslot ? f.wslot.charAt(0) : '', on = d && p.pkDays[d];
+      return lab('추가할 요일·시간') + fSel('wslot', p.wslots, '요일·시간 고르기') + lab('이 날짜부터 (비우면 내일)') + fIn('wfrom', 'date', 'min="' + esc(M.v.today) + '"') +
+        (on ? lab('🚐 ' + d + '요일 등원 시간') + fIn('wpt', 'text', 'placeholder="15:30"') : '') + pvBox(k) + '<button class="go" onclick="toolGo(\'WGO\')">요일 추가하기</button>';
+    }
+    return '';
+  }
+  function slotT(i) {
+    var c = M.v.panel.slots[i].code, a = M.f.codes, j = a.indexOf(c);
+    if (j >= 0) a.splice(j, 1); else a.push(c);
+    redrawTool('sched');
+  }
+  function pvBox(k) { return '<div class="pv" id="pv-' + k + '">' + (M.pv && M.pv[k] ? pvHtml(M.pv[k]) : '미리보기 불러오는 중…') + '</div>'; }
+  function pvHtml(lines) {
+    return (lines || []).filter(function (x) { return x !== ''; }).map(function (x) { return '<div class="' + (x.indexOf('❌') === 0 ? 'er' : (x.indexOf('⚠') === 0 ? 'wn' : '')) + '">' + esc(x) + '</div>'; }).join('');
+  }
+  var PV_T = {};
+  function prevSoon(k) { clearTimeout(PV_T[k]); PV_T[k] = setTimeout(function () { prevLoad(k); }, 450); }
+  function formOut() {
+    var f = M.f, o = {};
+    Object.keys(f).forEach(function (k) { o[k] = f[k]; });
+    var pt = {};
+    f.codes.forEach(function (c) { var d = c.charAt(0); if (f.pt[d] !== undefined) pt[d] = f.pt[d]; });
+    o.pt = pt;
+    return o;
+  }
+  function prevLoad(k) {
+    if (!M.v || !M.v.panel) return;
+    var which = PV_OF[k], pid = M.v.pid;
+    M.pv = M.pv || {};
+    run('v2adm_memPreview', [pid, which, formOut()], function (o) {
+      if (!M.v || M.v.pid !== pid) return;
+      if (which === 'sched') M.pv.sched = o.sched;
+      if (which === 'tk') { M.pv.kind = o.tk.H1; M.pv.add = o.tk.H2; M.pv.del = o.tk.H3; }
+      if (which === 'pz') M.pv.pz = o.pz;
+      if (which === 'sd') { M.pv.sd = o.sd.H5; M.pv.wd = o.sd.H6; }
+      Object.keys(PV_OF).forEach(function (t) { if (PV_OF[t] === which) { var el = $('pv-' + t); if (el && M.pv[t]) el.innerHTML = pvHtml(M.pv[t]); } });
+    }, function (e) { var el = $('pv-' + k); if (el) el.innerHTML = '<div class="er">' + esc(e.message) + '</div>'; });
+  }
+  function toolGo(what) { memAct(what, formOut()); }
+
+  // ----- 새 등록 (관리자앱 3단계와 같음: v2adm_regInit · v2adm_regPreview · v2adm_register) -----
+  var R = { o: null, f: null, pv: null, name: '', q: '', list: null, done: null };
+  function regNew(form, name) {
+    R.f = form || { mid: '', kind: '', start: '', pickup: false, payState: '미결제', payMethod: '', spCount: '', spPrice: '', memo: '', slotKeys: [], discountNames: [], pk: [], tbd: false, tbdWeek: '' };
+    ['kind', 'start', 'payMethod', 'spCount', 'spPrice', 'memo', 'tbdWeek'].forEach(function (k) { if (R.f[k] === undefined) R.f[k] = ''; });
+    if (!R.f.payState) R.f.payState = '미결제';
+    R.f.slotKeys = R.f.slotKeys || []; R.f.discountNames = R.f.discountNames || []; R.f.pk = R.f.pk || [];
+    R.name = name || ''; R.pv = null; R.list = null; R.q = ''; R.done = null;
+  }
+  /** 등록 열기 (mid 를 주면 그 회원으로) */
+  function regStart(mid, name) {
+    if (mid) regNew({ mid: mid }, name); else if (!R.f || R.done) regNew();
+    M3.sub = 'reg'; showTab('mem'); window.scrollTo(0, 0);
+  }
+  function regBody() {
+    if (!R.o) { run('v2adm_regInit', [], function (o) { R.o = o; if (!R.f) regNew(); drawM3(); }); return '<div class="card empty">불러오는 중…</div>'; }
+    if (!R.f) regNew();
+    var o = R.o, f = R.f, h = '<div class="rgrid"><div>';
+    if (R.done) h += '<div class="ok">' + esc(R.done.msg) + '\n<button style="margin-top:6px" onclick="goMember(\'' + esc(R.done.mid) + '\',\'' + esc(R.done.pid) + '\')">회원 화면 보기</button></div>';
+    h += '<div class="card"><b>📝 새 수강권 등록</b>';
+    h += lab('회원');
+    if (f.mid) h += '<div class="sel1"><span>' + esc(R.name) + ' <small style="font-weight:400;color:var(--sub)">' + esc(f.mid) + '</small></span><button onclick="regMemClear()">바꾸기</button></div>';
+    else {
+      h += '<div style="display:flex;gap:6px"><input id="rq" type="search" placeholder="이름 또는 학부모 번호 4자리" value="' + esc(R.q) + '" onkeydown="if(event.key===\'Enter\')regFind()"><button onclick="regFind()">찾기</button></div>';
+      if (R.list) h += R.list.length ? R.list.map(function (x, i) { return '<button class="mrow" onclick="regPick(' + i + ')"><b>' + esc(x.name) + '</b> <span class="badge">' + esc(x.status) + '</span><span class="s">' + esc([x.grade, x.mid, x.tk].filter(Boolean).join(' · ')) + '</span></button>'; }).join('') : '<div class="info">찾는 회원이 없어요. 새 회원은 시트 회원 탭에 먼저 넣거나, 체험신청에서 [회원 만들고 등록]을 써 주세요.</div>';
+    }
+    if (R.pv && R.pv.existing && R.pv.existing.length) h += '<div class="ex">기존: ' + R.pv.existing.map(esc).join('<br>기존: ') + '</div>';
+    h += lab('권종') + '<div class="chips2">' + o.kinds.map(function (k, i) { return '<button class="' + (f.kind === k ? 'on' : '') + '" onclick="regSet(\'kind\',R.o.kinds[' + i + '],1)">' + esc(k) + '</button>'; }).join('') + '</div>';
+    h += '<label class="tg"><input type="checkbox"' + (f.tbd ? ' checked' : '') + ' onchange="regSet(\'tbd\',this.checked,1)"> 📅 날짜 미정 (결제 먼저, 날짜는 나중에)</label>';
+    if (f.tbd && f.kind && f.kind !== '특강') h += lab('주 몇 회') + '<div class="chips2">' + (o.weeks || []).map(function (n) { return '<button class="' + (String(f.tbdWeek) === String(n) ? 'on' : '') + '" onclick="regSet(\'tbdWeek\',\'' + n + '\',1)">주 ' + n + '회</button>'; }).join('') + '</div>';
+    if (!f.tbd) h += lab('시작일') + '<input type="date" value="' + esc(f.start) + '" oninput="regSet(\'start\',this.value)" style="max-width:220px">';
+    if (f.kind === '특강') h += '<div class="two"><div>' + lab('특강 횟수') + '<input value="' + esc(f.spCount) + '" oninput="regSet(\'spCount\',this.value)" placeholder="비우면 기간 전체"></div><div>' + lab('특강 수업료') + '<input value="' + esc(f.spPrice) + '" oninput="regSet(\'spPrice\',this.value)" placeholder="예: 120000"></div></div>';
+    if (f.tbd) h += '<div class="info">날짜가 정해지면 회원 화면 → 🛠 📅 날짜 정하기에서 요일·시간을 골라요</div>';
+    else h += lab('요일·시간 (숫자는 지금 인원/정원)') + '<div class="slots">' + o.slots.map(function (x, i) {
+      return '<button class="' + (f.slotKeys.indexOf(x.code) >= 0 ? 'on ' : '') + (x.full ? 'full ' : '') + (x.sp ? 'sp' : '') + '" onclick="regSlot(' + i + ')">' + esc(x.label) + '<small>' + esc(x.sp ? '특강 ' + x.sp : x.n + '/' + x.cap + (x.full ? ' 마감' : '')) + '</small></button>';
+    }).join('') + '</div>';
+    h += '<label class="tg"><input type="checkbox"' + (f.pickup ? ' checked' : '') + ' onchange="regSet(\'pickup\',this.checked,1)"> 🚐 픽업 이용</label>';
+    if (f.pickup) {
+      var rows = (R.pv && R.pv.pk) || [];
+      if (!rows.length) h += '<div class="info">요일·시간을 고르면 요일마다 픽업 칸이 생겨요</div>';
+      else h += '<div class="info">둘째 줄부터 모두 비우면 첫 줄과 같게 들어가요 · 그 회원 픽업기본이 있으면 미리 채워요</div>' + rows.map(function (r, j) { return '<div class="pkd"><div class="h"><span>' + esc(r.day) + '요일</span></div>' + regPkForm(j, r.vals) + '</div>'; }).join('');
+    }
+    if (o.discounts.length) h += lab('할인 (여러 개 가능)') + '<div class="chips2">' + o.discounts.map(function (d, i) {
+      return '<button class="' + (f.discountNames.indexOf(d.name) >= 0 ? 'on' : '') + '" onclick="regDisc(' + i + ')">' + esc(d.name) + '<small>' + esc(d.desc) + '</small></button>';
+    }).join('') + '</div>';
+    h += '<div class="two"><div>' + lab('결제상태') + '<span class="seg">' + ['미결제', '결제완료'].map(function (x) { return '<button class="v-' + x + (f.payState === x ? ' on' : '') + '" onclick="regSet(\'payState\',\'' + x + '\',1)">' + x + '</button>'; }).join('') + '</span></div>';
+    h += '<div>' + lab('결제수단') + '<select onchange="regSet(\'payMethod\',this.value)"><option value="">고르기</option>' + o.methods.map(function (x) { return '<option' + (x === f.payMethod ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div></div>';
+    h += lab('메모') + '<input value="' + esc(f.memo) + '" oninput="regSet(\'memo\',this.value)">';
+    h += '</div></div><div class="rside"><div class="card" id="regPv">' + regPvHtml() + '</div>';
+    h += '<button class="go" style="padding:12px;font-size:15px" onclick="regGo()">등록하기 (확인 창이 떠요)</button>';
+    if (f.mid || f.kind || f.slotKeys.length) h += '<button class="go ghost" onclick="regReset()">처음부터 다시</button>';
+    return h + '</div></div>';
+  }
+  function regPvHtml() {
+    var p = R.pv;
+    if (!p) return '<b>미리보기</b><div class="info">회원 · 권종 · 시작일 · 요일을 고르면 금액과 날짜가 나와요</div>';
+    var h = '<b>미리보기</b><table class="pvt" style="margin-top:6px">' + p.rows.map(function (r) { return '<tr' + (r[0] === '결제금액' ? ' class="tot"' : '') + '><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>';
+    if (p.errors.length) h += '<div class="errs">' + p.errors.map(function (x) { return '<div>❌ ' + esc(x) + '</div>'; }).join('') + '</div>';
+    if (p.warns.length) h += '<div class="wrns">' + p.warns.map(function (x) { return '<div>⚠ ' + esc(x) + '</div>'; }).join('') + '</div>';
+    if (p.impact) h += '<div class="wrns"><div>' + esc(p.impact) + '</div></div>';
+    if (p.dates.length) h += '<details style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">수업 날짜 ' + p.dates.length + '개' + (p.skipped.length ? ' · 휴무로 건너뜀 ' + p.skipped.length : '') + '</summary><div class="info">' + p.dates.map(esc).join('<br>') + (p.skipped.length ? '<br><span style="color:var(--red)">' + p.skipped.map(function (x) { return '휴무 ' + esc(x); }).join('<br>') + '</span>' : '') + '</div></details>';
+    return h;
+  }
+  function regPkForm(j, x) {
+    var cars = R.o.cars || [];
+    var car = function (k, cur) {
+      var list = cars.slice(); if (cur && list.indexOf(cur) < 0) list.push(cur);
+      return '<select onchange="regPk(' + j + ',' + k + ',this.value)"><option value="">없음</option>' + list.map(function (c) { return '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
+    };
+    var inp = function (k, ph) { return '<input value="' + esc(x[k]) + '" placeholder="' + ph + '" oninput="regPk(' + j + ',' + k + ',this.value)">'; };
+    return '<div class="pkf"><div><div class="cap">등원 호차</div>' + car(0, x[0]) + '</div><div><div class="cap">등원 시간</div>' + inp(1, '15:30') + '</div>' +
+      '<div class="w"><div class="cap">승차지</div>' + inp(2, '') + '</div><div><div class="cap">하원 호차</div>' + car(3, x[3]) + '</div><div><div class="cap">하차지</div>' + inp(4, '') + '</div></div>';
+  }
+  function regPk(j, k, v) {
+    var r = R.pv.pk[j]; r.vals[k] = v;
+    R.f.pk = R.pv.pk.map(function (x) { return { day: x.day, vals: x.vals.slice() }; });
+    regPrevSoon(true);
+  }
+  function regSet(key, v, redraw) {
+    R.f[key] = v;
+    if (key === 'pickup' && !v) R.f.pk = [];
+    if (redraw) keepScroll(drawM3);
+    regPrevSoon(!redraw);
+  }
+  function regSlot(i) { var c = R.o.slots[i].code, a = R.f.slotKeys, j = a.indexOf(c); if (j >= 0) a.splice(j, 1); else a.push(c); keepScroll(drawM3); regPrevSoon(); }
+  function regDisc(i) { var n = R.o.discounts[i].name, a = R.f.discountNames, j = a.indexOf(n); if (j >= 0) a.splice(j, 1); else a.push(n); keepScroll(drawM3); regPrevSoon(); }
+  function regFind() {
+    R.q = $('rq').value.trim();
+    if (!R.q) return;
+    run('v2adm_memFind', [R.q], function (list) { R.list = list; if (list.length === 1) regPick(0); else keepScroll(drawM3); });
+  }
+  function regPick(i) { var x = R.list[i]; R.f.mid = x.mid; R.name = x.name; R.f.pk = []; R.list = null; keepScroll(drawM3); regPrevSoon(); }
+  function regMemClear() { R.f.mid = ''; R.name = ''; R.f.pk = []; R.pv = null; keepScroll(drawM3); }
+  function regReset() { regNew(); keepScroll(drawM3); }
+  var REG_T = null;
+  // onlyBox: 미리보기 칸만 다시 (입력 중인 칸이 사라지지 않게). 픽업 줄 수가 바뀌면 전체 다시
+  function regPrevSoon(onlyBox) { clearTimeout(REG_T); REG_T = setTimeout(function () { regPrev(onlyBox); }, 400); }
+  function regPrev(onlyBox) {
+    var f = R.f, sent = JSON.stringify(f);
+    run('v2adm_regPreview', [f], function (p) {
+      if (JSON.stringify(R.f) !== sent) return;   // 그사이 또 바뀜
+      var oldN = R.pv && R.pv.pk ? R.pv.pk.map(function (x) { return x.day; }).join() : '';
+      R.pv = p;
+      if (f.pickup) R.f.pk = p.pk.map(function (x) { return { day: x.day, vals: x.vals.slice() }; });
+      var newN = p.pk.map(function (x) { return x.day; }).join();
+      if (onlyBox && oldN === newN) { var el = $('regPv'); if (el) el.innerHTML = regPvHtml(); }
+      else keepScroll(drawM3);
+    }, function (e) { var el = $('regPv'); if (el) el.innerHTML = '<div class="errs"><div>' + esc(e.message) + '</div></div>'; });
+  }
+  function regGo(ans) {
+    ans = ans || [];
+    run('v2adm_register', [R.f, ans], function (r) {
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) regGo(ans.concat([a])); }); return; }
+      if (r.err) { askDlg(r.err, 'OK', function () {}); regPrev(); return; }
+      var mid = r.mid, name = R.name;
+      regNew(); R.done = { msg: r.msgs.join('\n'), mid: mid, pid: r.pid, name: name };
+      R.o = null; dataChanged(); if (typeof W !== 'undefined') W.ro = null;   // 인원·숫자 새로
+      window.scrollTo(0, 0); drawM3();
+      doneDlg(r);
+    });
+  }
+  // 오늘 할 일에서 들어오기: 미리 등록(바꿔서 등록) · 체험 후 회원 만들고 등록
+  function preOpen(pid) {
+    run('v2adm_preForm', [pid], function (r) {
+      if (r.err) { askDlg(r.err, 'OK', function () {}); return; }
+      regNew(r.form, r.name); M3.sub = 'reg'; showTab('mem');
+      if (r.dropped && r.dropped.length) toast(r.dropped.join(', ') + ' 할인은 1회용이라 뺐어요');
+    });
+  }
+  /** 체험 신청 id 로 회원 만들기 → 등록 칸 (label = 확인 창에 보일 체험 정보) */
+  function trialOpen(id, label, ans, nm) {
+    var go = function (name) {
+      run('v2adm_trialMember', [id, name, ans || []], function (r) {
+        if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) trialOpen(id, label, (ans || []).concat([a]), name); }); return; }
+        if (r.err) { askDlg(r.err, 'OK', function () {}); return; }
+        S.at = 0; TR.list = null;
+        regNew({ mid: r.mid }, r.name); M3.sub = 'reg'; showTab('mem');
+        toast('회원을 만들었어요. 권종·요일·결제를 고르고 등록하세요.' + (r.miss && r.miss.length ? '\n아직 모르는 정보: ' + r.miss.join(', ') : ''));
+      });
+    };
+    if (nm) return go(nm);
+    askDlg('회원 만들기 · 진짜 이름\n체험: ' + label + '\n\n학생의 진짜 이름을 넣어 주세요.', 'INPUT', function (v) {
+      if (v === null) return;
+      if (!v) { toast('이름을 넣어 주세요', true); return; }
+      go(v);
+    });
+  }
+
+  // ----- 체험신청 (코치앱 체험과 같음: v2app_trials · v2app_trialSave) -----
+  var TR = { list: null, routes: [], edit: null, times: [] };
+  function trLoad() {
+    run('v2app_trials', [], function (r) { TR.routes = r.routes || []; TR.list = r.list || []; drawM3(); });
+    if (!TR.times.length) run('v2app_init', [], function (r) { TR.times = r.times || []; if (M3.sub === 'trial') keepScroll(drawM3); });
+  }
+  function trBody() {
+    if (!TR.list) return '<div class="card empty">불러오는 중…</div>';
+    var e = TR.edit || {}, fx = function (k) { return esc(e[k] || ''); }, today = todayStr();
+    var h = '<div class="tgrid"><div class="card"><div class="row1"><b>체험 신청 목록 (확정 전 + 최근 확정)</b><span class="badge">' + TR.list.length + '건</span><button style="margin-left:auto" onclick="TR.list=null;trLoad();drawM3()">새로고침</button></div>';
+    h += '<div class="tw" style="margin-top:8px"><table class="ttab"><tr><th>신청</th><th>이름</th><th>학년</th><th>상태</th><th>체험일</th><th>연락처</th><th>경로</th><th></th></tr>';
+    if (!TR.list.length) h += '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">확정 안 된 신청이 없어요.</td></tr>';
+    TR.list.forEach(function (x, i) {
+      var reg = !x.mid && (x.state === '체험확정' || x.state === '체험완료');
+      h += '<tr class="' + (TR.edit && TR.edit.id === x.id ? 'on' : '') + '" onclick="trEdit(' + i + ')"><td>' + esc(String(x.at).slice(5, 10)) + '</td><td><b>' + esc(x.name || '(이름 모름)') + '</b></td><td>' + esc(x.grade) + '</td>' +
+        '<td><span class="badge' + (x.state === '체험확정' ? ' b-체험' : '') + '">' + esc(x.state) + '</span></td><td>' + (x.date ? esc(x.date.slice(5)) + ' (' + dn(x.date) + ') ' + esc(x.time || '') : '<span class="muted">미정</span>') + '</td>' +
+        '<td>' + esc(x.phone) + '</td><td>' + esc(x.route) + '</td><td>' + (reg ? '<button onclick="event.stopPropagation();trialOpen(\'' + esc(x.id) + '\',\'' + esc((x.name || '') + ' (' + x.id + ')') + '\')">회원 만들고 등록</button>' : '') + '</td></tr>';
+      if (x.memo) h += '<tr onclick="trEdit(' + i + ')"><td></td><td colspan="7" class="info" style="white-space:normal">' + esc(x.memo) + '</td></tr>';
+    });
+    h += '</table></div></div>';
+    // 오른쪽: 새 신청 / 고치기
+    h += '<div class="card rside"><div class="row1"><b>' + (TR.edit ? '체험 신청 고치기 · ' + esc(e.id) : '새 체험 신청') + '</b>' + (TR.edit ? '<button style="margin-left:auto" onclick="TR.edit=null;drawM3()">새로 쓰기</button>' : '') + '</div>';
+    h += '<div class="info">아는 것만 적으면 돼요. 이름 칸은 메모처럼 써도 돼요. <b>체험 확정</b>은 날짜·시간이 있어야 해요.</div>';
+    h += '<div class="two"><div>' + lab('체험 날짜') + '<input type="date" id="tdate" value="' + esc(e.date || '') + '" min="' + esc(today) + '"></div><div>' + lab('시간') + '<select id="ttime"><option value="">(모름)</option>' +
+      TR.times.map(function (t) { return '<option' + (t === e.time ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div></div>';
+    h += lab('학생 이름 · 메모') + '<input id="tname" value="' + fx('name') + '" placeholder="몰라도 돼요">';
+    h += '<div class="two"><div>' + lab('연락처') + '<input id="tphone" value="' + fx('phone') + '" placeholder="010-"></div><div>' + lab('학년/나이') + '<input id="tgrade" value="' + fx('grade') + '"></div></div>';
+    var rt = e.route || '전화';
+    h += lab('학부모') + '<input id="tparent" value="' + fx('parent') + '">';
+    h += lab('알게 된 경로') + '<input type="hidden" id="troute" value="' + esc(rt) + '"><div class="pill" id="tpill">' +
+      TR.routes.map(function (r) { return '<button type="button" class="' + (r === rt ? 'on' : '') + '" onclick="trRoute(this)">' + esc(r) + '</button>'; }).join('') + '</div>';
+    h += lab('픽업 희망 위치') + '<input id="tpick" value="' + fx('pick') + '">';
+    h += lab('상담 메모 (덧붙여요)') + '<textarea id="tmemo" placeholder="예) 엄마가 전화, 야구 처음"></textarea>';
+    h += '<div class="two"><button class="go ghost" onclick="trSave(false)">신청만 저장</button><button class="go" onclick="trSave(true)">체험 확정</button></div></div></div>';
+    return h;
+  }
+  function trEdit(i) { TR.edit = TR.list[i]; keepScroll(drawM3); }
+  function trRoute(b) {
+    $('troute').value = b.textContent;
+    [].forEach.call(document.querySelectorAll('#tpill button'), function (x) { x.className = x === b ? 'on' : ''; });
+  }
+  function trSave(confirm) {
+    var g = function (id) { return $(id).value.trim(); };
+    var o = { id: TR.edit ? TR.edit.id : '', date: g('tdate'), time: g('ttime'), name: g('tname'), phone: g('tphone'), grade: g('tgrade'),
+      parent: g('tparent'), route: g('troute'), pick: g('tpick'), memo: g('tmemo') };
+    if (confirm && (!o.date || !o.time)) { toast('체험 확정은 날짜와 시간이 있어야 해요', true); return; }
+    if (!confirm && !o.id && !o.name && !o.phone && !o.date && !o.memo) { toast('아는 것을 하나라도 적어 주세요', true); return; }
+    var go = function () {
+      run('v2app_trialSave', [o, !!confirm], function (r) { toast(r.msg); TR.list = r.list || []; TR.edit = null; dataChanged(); keepScroll(drawM3); });
+    };
+    if (confirm) askDlg((o.name || '(이름 모름)') + ' 체험을 ' + o.date + ' ' + o.time + '로 확정할까요?\n\n체험 수업 1줄이 생기고 디스코드로 알려요.', 'YES_NO', function (a) { if (a === 'YES') go(); });
+    else go();
+  }
+
+  // ----- 상담 (관리자앱 5단계와 같음: v2adm_consult) -----
+  var CS = { f: { addr: '', day: '', time: '', date: '', judge: '' }, d: null };
+  function csLoad() { run('v2adm_consult', [CS.f], function (d) { CS.d = d; if (S.tab === 'mem' && M3.sub === 'cs') keepScroll(drawM3); }); }
+  function csSet(k, v) { CS.f[k] = CS.f[k] === v && k !== 'addr' && k !== 'date' ? '' : v; csLoad(); }
+  function csAddr() { var el = $('csA'); CS.f.addr = el ? el.value.trim() : ''; csLoad(); }
+  function csSeg(k, list) {
+    return '<span class="seg">' + list.map(function (x) { return '<button class="' + (CS.f[k] === x ? 'on' : '') + '" onclick="csSet(\'' + k + '\',\'' + esc(x) + '\')">' + esc(x) + '</button>'; }).join('') + '</span>';
+  }
+  function csBody() {
+    var d = CS.d, f = CS.f, h = '<div class="card"><b>☎ 상담 도우미</b><div class="ex">주소를 넣고 [찾기]를 누르면 주변 경유지와 노선별로 끼워 넣을 자리가 나와요. 요일·시간을 고르면 그 수업만 봐요.</div>';
+    h += '<div class="cgrid"><div>' + lab('주소 (픽업 위치)') + '<div style="display:flex;gap:6px"><input id="csA" value="' + esc(f.addr) + '" placeholder="예: 부평구 안남로 300" onkeydown="if(event.key===\'Enter\')csAddr()"><button onclick="csAddr()">찾기</button></div>';
+    if (!d) return h + '<div class="info">불러오는 중…</div></div></div></div>';
+    h += lab('요일 (다시 누르면 전체)') + csSeg('day', d.days) + lab('수업 시간') + csSeg('time', d.times) + '</div><div>';
+    h += '<div class="two"><div>' + lab('변경 날짜 (보강·변경 문의)') + '<input type="date" value="' + esc(f.date) + '" onchange="csSet(\'date\',this.value)"></div><div>' + lab('픽업 판단') +
+      '<select onchange="csSet(\'judge\',this.value)"><option value="">고르기</option>' + ['가능', '확인 필요', '어려움'].map(function (x) { return '<option' + (f.judge === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div></div></div></div>';
+    h += '<div class="cgrid"><div class="card">';
+    h += '<h4 style="margin-top:0">① 위치 · 주변 경유지</h4>';
+    if (!d.inp.addr) h += '<div class="info">주소를 넣으면 센터와의 거리, 주변에서 지금 픽드랍하는 곳이 나와요.</div>';
+    else {
+      h += '<div class="rr"><b>' + esc(d.inp.addr) + '</b> ' + (d.found ? (d.km ? '<span class="s">· 센터에서 직선 ' + esc(d.km) + 'km</span>' : '') : '<span class="s" style="color:var(--warn)">⚠ 지도에서 못 찾음 (도로명 주소로)</span>') +
+        (/^https:\/\//.test(d.addrUrl) ? ' <a href="' + esc(d.addrUrl) + '" target="_blank">네이버지도에서 보기</a>' : '') + '</div>';
+      if (d.near) {
+        h += '<div class="rr"><b>500m 안 ' + d.near.n05 + '곳 · 1km 안 ' + d.near.n1 + '곳</b></div>';
+        h += d.near.pts.length ? d.near.pts.map(function (x) { return '<div class="rr"><b>' + esc(x.km) + 'km</b> ' + esc(x.place) + '<div class="s">' + esc(x.uses) + '</div></div>'; }).join('') : '<div class="info">지도에서 찾은 기존 경유지가 없어요</div>';
+      }
+    }
+    h += '<h4>② 노선별 끼워 넣기 (추가 거리 적은 순)</h4>';
+    if (!d.res) h += '<div class="info">' + (d.inp.addr ? '주소를 지도에서 찾지 못해 계산할 수 없어요.' : '주소를 넣으면 노선마다 끼워 넣었을 때 추가 거리·자리·예상 시각이 나와요.') + '</div>';
+    else if (!d.res.length) h += '<div class="info">' + ((d.inp.day || d.inp.time) ? esc((d.inp.day || '') + ' ' + (d.inp.time || '')) + ' 수업에는 아직 픽업 노선이 없어요.' : '기존 픽업 노선이 없어요.') + '</div>';
+    else {
+      h += d.res.map(function (x, k) {
+        return '<div class="rr' + (k ? '' : ' best') + '"><b>' + esc(x.day + ' ' + x.cls + ' · ' + x.car + ' ' + x.dir) + '</b> <span class="s">+' + esc(x.km) + 'km</span>' +
+          '<div class="s">지금 ' + x.n + '곳' + (x.miss ? ' (⚠' + x.miss + ' 위치 모름)' : '') + ' · ' + esc(x.pos) + (x.time ? ' · ' + esc(x.time) : '') + '</div></div>';
+      }).join('');
+      h += '<div class="ex">※ 직선거리라 실제 도로 거리는 더 길어요. 픽업 가능 여부는 위 \'픽업 판단\'에서 골라 주세요.</div>';
+    }
+    h += '<h4>④ 수업 변경 확인</h4>';
+    h += d.chgLine ? '<div class="rr"><b>' + esc(d.chgLine[0]) + '</b><div>' + esc(d.chgLine[1]) + '</div><div class="s">' + esc(d.chgLine[2]) + '</div></div>' : '<div class="info">변경 날짜와 수업 시간을 고르면 그날 자리와 픽업이 나와요.</div>';
+    h += '</div><div class="card"><h4 style="margin-top:0">③ 남은 자리 (🚐 = 픽업 노선 있음)</h4><table class="seat"><tr><th>시간</th>' + d.days.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' +
+      d.times.map(function (t, ti) {
+        return '<tr><th>' + esc(t) + '</th>' + d.seats[ti].map(function (x) {
+          if (!x) return '<td class="no"></td>';
+          return '<td class="' + (x.left ? '' : 'full') + '"><b>' + (x.left ? x.left : '마감') + '</b>' + (x.van ? '🚐' : '') + '<br>' + x.n + '/' + x.cap + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table><div class="ex">큰 숫자 = 남은 자리 · 아래 = 인원/정원</div>';
+    if (d.sp.length) h += d.sp.map(function (x) { return '<div class="rr"><b>특강·' + esc(x.name) + '</b> <span class="s">' + esc(x.day + ' ' + x.time + ' · ' + x.from + '~' + x.to + ' · ' + x.left + '자리') + '</span></div>'; }).join('');
+    h += '<h4>⑤ 답변 문구</h4><textarea id="csT" class="ntxt" readonly>' + esc(d.answer) + '</textarea><button class="go" onclick="copyText(\'csT\')">답변 복사</button></div></div>';
+    return h;
   }
 
   // ---------------- 1분마다 뒤에서 새로 받기 ----------------
