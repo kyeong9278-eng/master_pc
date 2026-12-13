@@ -105,6 +105,17 @@
   .wg th.holi { color: var(--red); background: #f3f3f3; }
   .wg th small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
   .wg td { vertical-align: top; white-space: normal; padding: 5px 6px; cursor: pointer; height: 44px; border-right: 1px solid var(--line); }
+  .wg .cg { border-radius: 6px; padding: 2px 4px 3px; margin-top: 3px; }
+  .wg .cg.c-1 { background: #e3efff; } .wg .cg.c-2 { background: #fff1c2; } .wg .cg.c-3 { background: #ece4ff; } .wg .cg.c-9 { background: #e0f4f1; } .wg .cg.c-x { background: #eef0ee; }
+  .wg .cgh { font-size: 10px; font-weight: 700; color: #4b5a50; }
+  .wg .ctg { margin-top: 1px; }
+  .wg .ctg + .ctg { border-top: 1px dashed rgba(0,0,0,.1); padding-top: 2px; }
+  .wg .ctg .nm { background: rgba(255,255,255,.75); }
+  .wg .ctg .nm.a-출석 { background: #dcf1e3; } .wg .ctg .nm.a-결석 { background: #fde6da; } .wg .ctg .nm.a-취소 { background: #eee; }
+  .wg .bt { font-size: 10px; color: #4b5a50; margin-top: 1px; }
+  .wg .po { font-size: 9px; color: var(--muted); margin-left: 3px; }
+  .cgl { display: inline-block; font-size: 12px; margin-left: 6px; padding: 0 6px; border-radius: 4px; }
+  .cgl.c-1 { background: #e3efff; } .cgl.c-2 { background: #fff1c2; } .cgl.c-x { background: #eef0ee; }
   .wg td.tm { width: 62px; font-weight: 700; color: var(--gd); cursor: default; background: #f6f8f6; text-align: center; }
   .wg td.off { background: #f3f3f3; cursor: default; }
   .wg td.full .cnt { color: var(--red); }
@@ -648,7 +659,8 @@
   function mondayOf(d) { var p = d.split('-'); var w = new Date(+p[0], +p[1] - 1, +p[2]).getDay(); return addDays(d, -((w + 6) % 7)); }
   function md(d) { var p = d.split('-'); return (+p[1]) + '/' + (+p[2]); }
   function todayStr() { if (S.dash && S.dash.today) return S.dash.today; var x = new Date(); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); }
-  function weekDates() { var a = []; for (var k = 0; k < 7; k++) a.push(addDays(W.mon, k)); return a; }
+  var WEEKS = 4;   // 2026-12-13 대표: 이번 주부터 앞으로 4주
+  function weekDates() { var a = []; for (var k = 0; k < 7 * WEEKS; k++) a.push(addDays(W.mon, k)); return a; }
 
   function schedOpen() {
     if (!W.mon) W.mon = mondayOf(todayStr());
@@ -661,6 +673,17 @@
     var want = weekDates().filter(function (d) { return force || !W.days[d] || Date.now() - (W.at[d] || 0) > 60000; });
     if (!want.length) return Promise.resolve();
     W.busy++;
+    if (!W.old) {   // 4주를 한 번에 (PC입구.gs v2pc_days). 옛 판이면 하루씩
+      var from = W.mon;
+      return call('v2pc_days', [from, 7 * WEEKS]).then(function (r) {
+        r.days.forEach(function (x) { W.days[x.date] = x; W.at[x.date] = Date.now(); });
+        W.busy--; if (S.tab === 'sched' && !editing()) drawSched();
+      }, function (e) {
+        W.busy--;
+        if (String(e.message).indexOf('알 수 없는 요청') >= 0) { W.old = true; toast('PC입구.gs가 옛 판이라 하루씩 받아요 (느려요). 새 판을 붙여넣고 「새 버전」 배포를 해 주세요.', true); return loadWeek(force); }
+        if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('시간표를 받지 못했어요: ' + e.message, true);
+      });
+    }
     return Promise.all(want.map(function (d) {
       return call('v2app_day', [d]).then(function (x) { W.days[d] = x; W.at[d] = Date.now(); }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(md(d) + ' 시간표를 받지 못했어요: ' + e.message, true); });
     })).then(function () { W.busy--; if (S.tab === 'sched' && !editing()) drawSched(); }, function () { W.busy--; });
@@ -681,18 +704,26 @@
   function drawSched() {
     if (S.tab !== 'sched') return;
     var dates = weekDates(), today = todayStr();
-    var h = '<div class="wbar"><button onclick="moveWeek(-1)">◀ 지난 주</button><span class="wk">' + md(dates[0]) + ' (월) ~ ' + md(dates[6]) + ' (일)</span><button onclick="moveWeek(1)">다음 주 ▶</button><button onclick="moveWeek(0)">이번 주</button>';
+    var h = '<div class="wbar"><button onclick="moveWeek(-1)">◀ 지난 주</button><span class="wk">' + md(dates[0]) + ' (월) ~ ' + md(dates[dates.length - 1]) + ' (일) · ' + WEEKS + '주</span><button onclick="moveWeek(1)">다음 주 ▶</button><button onclick="moveWeek(0)">이번 주</button>';
     h += '<span class="sub" style="margin-left:14px"><button class="' + (W.sub === 'week' ? 'on' : '') + '" onclick="subTab(\'week\')">주간 시간표</button> <button class="' + (W.sub === 'ro' ? 'on' : '') + '" onclick="subTab(\'ro\')">반편성표 (고정 스케줄)</button> <button class="' + (W.sub === 'wait' ? 'on' : '') + '" onclick="subTab(\'wait\')">보강대기' + (W.waits ? ' ' + W.waits.length : '') + '</button></span>';
     h += '<span class="sp"></span>' + (W.busy ? '<span class="muted">받는 중…</span>' : '') + '<button onclick="loadWeek(true);W.waits=null;if(W.sub===\'wait\')loadWaits()">새로고침</button></div>';
     if (W.sub === 'ro') { $('main').innerHTML = h + rosterHtml(); return; }
     if (W.sub === 'wait') { $('main').innerHTML = h + waitsHtml(); return; }
-    h += '<div class="wbar lg" style="position:static;padding:6px 20px;border:0;background:transparent"><span class="muted">칸 = 인원/정원 · 이름 색: </span><span class="nm a-출석">출석</span><span class="nm a-결석">결석</span><span class="nm a-취소">취소</span><span class="nm t-체험">체험</span><span class="nm t-보강">보강</span><span class="nm unpaid">미결제</span></div>';
-    // 시간 줄: 반편성표 시간 + 그 주에 실제로 있는 시간
+    h += '<div class="wbar lg" style="position:static;padding:6px 20px;border:0;background:transparent"><span class="muted">칸 = 인원/정원 · 이름 색: </span><span class="nm a-출석">출석</span><span class="nm a-결석">결석</span><span class="nm a-취소">취소</span><span class="nm t-체험">체험</span><span class="nm t-보강">보강</span><span class="nm unpaid">미결제</span><span class="muted" style="margin-left:14px">묶음: </span><span class="cgl c-1">1호차</span><span class="cgl c-2">2호차</span><span class="cgl c-x">개별</span><span class="muted" style="margin-left:6px">· 이름 아래 = 승차 시간</span></div>';
+    var nowH = new Date().getHours();
+    h += '<div class="sched"><div>';
+    for (var w = 0; w < WEEKS; w++) h += weekTable(dates.slice(w * 7, w * 7 + 7), today, nowH, w);
+    h += '</div><div class="card rp" id="rp">' + panelHtml() + '</div></div>';
+    var y = window.scrollY, rp = $('rp'), ry = rp ? rp.scrollTop : 0;
+    $('main').innerHTML = h;
+    window.scrollTo(0, y); if ($('rp')) $('rp').scrollTop = ry;
+  }
+  /** 한 주 표 (시간 줄 = 반편성표 시간 + 그 주에 실제로 있는 시간) */
+  function weekTable(dates, today, nowH, w) {
     var times = (W.ro ? W.ro.times.slice() : []);
     dates.forEach(function (d) { (W.days[d] ? W.days[d].groups : []).forEach(function (g) { if (times.indexOf(g.time) < 0) times.push(g.time); }); });
     times.sort();
-    var nowH = new Date().getHours();
-    h += '<div class="sched"><div class="card wg"><table><tr><th style="width:62px;cursor:default">시간</th>';
+    var h = '<div class="card wg" style="margin-bottom:14px"><table><tr><th style="width:62px;cursor:default">' + (w === 0 ? '이번 주' : w + '주 뒤') + '</th>';
     dates.forEach(function (d, k) {
       var x = W.days[d], holi = x && x.holiday;
       var n = x ? x.groups.reduce(function (a, g) { return a + g.list.filter(function (it) { return it.att !== '취소'; }).length; }, 0) : '';
@@ -708,16 +739,40 @@
         if (!g && (!cap || (x && x.holiday))) { h += '<td class="off"></td>'; return; }
         var sel = W.sel && W.sel.date === d && W.sel.time === t;
         var now = d === today && +t.slice(0, 2) === nowH;
-        h += '<td class="' + (sel ? 'sel ' : '') + (now ? 'now ' : '') + (cap && n >= cap ? 'full' : '') + '" onclick="pickSlot(\'' + d + '\',\'' + esc(t) + '\')"><div class="cnt' + (n ? '' : ' z') + '">' + n + (cap ? '/' + cap : '') + '명</div>';
-        h += list.map(function (it) { return '<span class="nm a-' + esc(it.att) + ' t-' + esc(it.type) + (it.unpaid ? ' unpaid' : '') + '">' + esc(it.name) + '</span>'; }).join('');
-        h += '</td>';
+        h += '<td class="' + (sel ? 'sel ' : '') + (now ? 'now ' : '') + (cap && n >= cap ? 'full' : '') + '" onclick="pickSlot(\'' + d + '\',\'' + esc(t) + '\')"><div class="cnt' + (n ? '' : ' z') + '">' + n + (cap ? '/' + cap : '') + '명</div>' + carGroups(list) + '</td>';
       });
       h += '</tr>';
     });
-    h += '</table></div><div class="card rp" id="rp">' + panelHtml() + '</div></div>';
-    var y = window.scrollY, rp = $('rp'), ry = rp ? rp.scrollTop : 0;
-    $('main').innerHTML = h;
-    window.scrollTo(0, y); if ($('rp')) $('rp').scrollTop = ry;
+    return h + '</table></div>';
+  }
+  /** 등원 호차·승차 시간 읽기: pickIn = '1호차 16:30' */
+  function carOf(it) {
+    var m = String(it.pickIn || '').trim().match(/^(.*?)\s*(\d{1,2}:?\d{2})?$/);
+    var car = m && m[1] ? m[1] : '', tm = m && m[2] ? m[2] : '';
+    if (tm && tm.indexOf(':') < 0) tm = tm.slice(0, -2) + ':' + tm.slice(-2);
+    if (tm.length === 4) tm = '0' + tm;
+    return { car: car, time: tm };
+  }
+  function carCls(car) { var n = (String(car).match(/\d+/) || [''])[0]; return car === '개별' ? 'c-x' : n === '1' ? 'c-1' : n === '2' ? 'c-2' : n === '3' ? 'c-3' : 'c-9'; }
+  /** 칸 안: 호차별 묶음(1호차·2호차·개별, 배경색) → 같은 승차 시간끼리 이름 + 그 아래 시간 */
+  function carGroups(list) {
+    if (!list.length) return '';
+    var cars = {}, order = [];
+    list.forEach(function (it) {
+      var o = carOf(it), car = o.car || '개별';
+      if (!cars[car]) { cars[car] = {}; order.push(car); }
+      (cars[car][o.time] = cars[car][o.time] || []).push(it);
+    });
+    order.sort(function (a, b) { if (a === '개별') return 1; if (b === '개별') return -1; var x = +(a.match(/\d+/) || [99])[0], y = +(b.match(/\d+/) || [99])[0]; return x - y || a.localeCompare(b); });
+    return order.map(function (car) {
+      var ts = Object.keys(cars[car]).sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b); });
+      return '<div class="cg ' + carCls(car) + '"><div class="cgh">' + esc(car) + '</div>' + ts.map(function (tm) {
+        return '<div class="ctg"><div>' + cars[car][tm].map(function (it) {
+          var out = car === '개별' && it.pickOut ? '<small class="po">하원 ' + esc(it.pickOut) + '</small>' : '';
+          return '<span class="nm a-' + esc(it.att) + ' t-' + esc(it.type) + (it.unpaid ? ' unpaid' : '') + '">' + esc(it.name) + out + '</span>';
+        }).join('') + '</div>' + (tm ? '<div class="bt">' + esc(tm) + ' 승차</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }).join('');
   }
   function pickSlot(d, t) { W.sel = { date: d, time: t }; drawSched(); }
   function pickDay(d) { W.sel = { date: d, time: '' }; drawSched(); }
@@ -897,6 +952,7 @@
     $('main').innerHTML = m3Bar() + '<div class="m3">' + body + '</div>';
     if (M3.sub === 'mem' && M.v) Object.keys(M.open).forEach(function (k) { if (M.open[k]) prevLoad(k); });
     if (M3.sub === 'reg' && R.o && !R.pv && (R.f.mid || R.f.kind || R.f.slotKeys.length)) regPrev();
+    if (M3.sub === 'mem' && M.all === undefined) memAllLoad();
     if (M3.sub === 'mem' && !M.v && M.list === null) { var el = $('mq'); if (el) el.focus(); }
   }
   /** 다른 탭에서 회원 열기 */
@@ -908,10 +964,12 @@
   }
 
   // ----- 회원 (관리자앱 2단계와 같음) -----
-  var M = { q: '', list: null, v: null, notice: '', sel: {}, f: {}, open: {}, pkEdit: '', once: null, pv: {} };
+  var M = { q: '', all: undefined, allSt: false, list: null, v: null, notice: '', sel: {}, f: {}, open: {}, pkEdit: '', once: null, pv: {} };
   var MQ_T = null;
   function memBody() {
-    var h = '<div class="mgrid"><div class="card mside"><input id="mq" type="search" placeholder="이름 · 회원번호 · 학부모 번호 4자리" value="' + esc(M.q) + '" oninput="clearTimeout(MQ_T);MQ_T=setTimeout(memFind,400)" onkeydown="if(event.key===\'Enter\'){clearTimeout(MQ_T);memFind()}">';
+    var h = '<div class="mgrid"><div class="card mside"><input id="mq" type="search" placeholder="이름 · 회원번호 · 학부모 번호 4자리" value="' + esc(M.q) + '" oninput="clearTimeout(MQ_T);MQ_T=setTimeout(memFind,M.all?120:400)" onkeydown="if(event.key===\'Enter\'){clearTimeout(MQ_T);memFind()}">';
+    if (M.all) h += '<div class="info" style="display:flex;align-items:center;gap:6px">' + (M.q ? '찾은 회원 ' + M.list.length + '명' : (M.allSt ? '전체 ' : '재원·휴원 ') + M.list.length + '명') + '<span style="flex:1"></span>' + (M.q ? '' : '<button style="width:auto;font-size:12px;padding:2px 8px" onclick="M.allSt=!M.allSt;memFind()">' + (M.allSt ? '재원·휴원만' : '퇴원·체험도 보기') + '</button>') + '</div>';
+    else if (M.all === undefined && !M.q) h += '<div class="info">회원 목록 불러오는 중…</div>';
     if (M.list === null) h += '<div class="info">학생 이름이나 학부모 전화번호 뒷자리로 찾아요</div>';
     else if (!M.list.length) h += '<div class="info">찾는 회원이 없어요</div>';
     else h += M.list.map(function (x, i) {
@@ -921,8 +979,28 @@
     h += M.v ? memberHtml() : '<div class="card empty">왼쪽에서 회원을 찾아 고르세요.</div>';
     return h + '</div></div>';
   }
+  /** 회원 전체 목록 (PC입구.gs v2pc_members). 옛 판이면 예전처럼 찾기만 */
+  function memAllLoad() {
+    M.all = null;
+    call('v2pc_members', []).then(function (r) { M.all = r.list; if (S.tab === 'mem' && M3.sub === 'mem') memFind(); },
+      function (e) { M.all = false; if (String(e.message).indexOf('알 수 없는 요청') < 0 && String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('회원 목록을 받지 못했어요: ' + e.message, true); if (S.tab === 'mem' && M3.sub === 'mem') drawM3(); });
+  }
+  function memFilter() {
+    var q = M.q.replace(/\s/g, '').toUpperCase();
+    return M.all.filter(function (x) {
+      if (!q) return M.allSt || x.status === '재원' || x.status === '휴원';
+      return x.name.replace(/\s/g, '').toUpperCase().indexOf(q) >= 0 || String(x.mid).toUpperCase() === q;
+    });
+  }
   function memFind() {
     var el = $('mq'); M.q = el ? el.value.trim() : M.q;
+    if (M.all && M.q.replace(/[^0-9]/g, '').length < 4) {   // 전체 목록에서 바로 거름 (전화번호 4자리는 서버에서 찾기)
+      M.list = memFilter();
+      var f = document.activeElement && document.activeElement.id === 'mq', ps = f ? document.activeElement.selectionStart : 0;
+      keepScroll(drawM3);
+      if (f && $('mq')) { $('mq').focus(); try { $('mq').setSelectionRange(ps, ps); } catch (e) {} }
+      return;
+    }
     if (!M.q) { M.list = null; drawM3(); return; }
     var q = M.q;
     run('v2adm_memFind', [q], function (list) {
@@ -1039,7 +1117,7 @@
     });
   }
   /** 저장한 뒤: 다른 탭 숫자·시간표를 다음에 새로 받게 */
-  function dataChanged() { S.at = 0; W.at = {}; W.waits = null; if (S.tab !== 'pick') P.d = null; }
+  function dataChanged() { if (M.all) M.all = undefined; S.at = 0; W.at = {}; W.waits = null; if (S.tab !== 'pick') P.d = null; }
   // 🚐 픽업
   function pickHtml() {
     var v = M.v, h = '';
