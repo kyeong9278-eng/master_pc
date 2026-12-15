@@ -93,7 +93,8 @@ body.flow .arrow{display:none !important}
 .choice[aria-pressed="true"]{outline:5px solid var(--gold);outline-offset:4px}
 /* 6 코치 안내 */
 .coaches{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:18px}
-.coach{padding:16px;display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start}
+.coach{padding:18px;display:grid;grid-template-columns:150px 1fr;gap:4px 18px;align-items:start}
+.coach .full{grid-column:1/-1}
 .coach img{width:150px;height:170px;object-fit:cover;object-position:50% 15%;border-radius:16px;background:var(--turf-soft)}
 .coach .role{font-size:15px;color:var(--turf);font-weight:700}
 .coach b{display:block;font-family:var(--display);font-size:30px;font-weight:400;line-height:1.2;margin-bottom:6px}
@@ -102,13 +103,8 @@ body.flow .arrow{display:none !important}
 .coach li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--turf)}
 .coaches.many .coach{grid-template-columns:1fr;align-content:start}
 .coaches.many .coach img{width:100%;height:170px}
-.curri{padding:14px 18px;margin-top:18px}
-.bar{display:flex;gap:4px;height:54px}
-.bar div{border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;line-height:1.2;color:#fff;background:var(--turf)}
-.bar div small{font-size:13px;opacity:.85;font-weight:500}
-.bar div:last-child{background:var(--stitch)}
-.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
-.photos img{width:100%;height:150px;object-fit:cover;border-radius:16px;background:var(--turf-soft)}
+.coach h4{margin:14px 0 4px;font-size:15px;font-weight:900;color:var(--turf-deep);padding-top:12px;border-top:1px solid var(--line)}
+.coach ul.more{font-size:15px;line-height:1.55}
 
 /* 2 금액표 */
 .price{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:start}
@@ -122,13 +118,13 @@ body.flow .arrow{display:none !important}
 .ptable td.n{font-family:var(--display);font-size:29px;color:var(--ink)}
 .ptable td.n8{font-family:var(--display);font-size:29px;color:var(--turf)}
 .ptable td.n small,.ptable td.n8 small{font-family:var(--body);font-size:16px;color:var(--ink-2);margin-left:2px}
-.save{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--gold-soft);color:#7a5600;font-size:15px;font-weight:700}
 .perks{display:flex;flex-direction:column;gap:10px}
 .perk{padding:12px 20px;display:flex;gap:16px;align-items:center}
 .perk .pct{font-family:var(--display);font-size:40px;line-height:1;color:var(--stitch);min-width:96px}
 .perk .pct small{font-size:24px}
 .perk b{font-size:20px;display:block}
 .perk span{font-size:16px;color:var(--ink-2)}
+.perk span.sm{font-size:14px}
 .perk.pk{background:var(--turf-deep);color:#fff}
 .perk.pk .pct{color:var(--gold);font-size:38px}
 .perk.pk span{color:#cfe6d6}
@@ -364,9 +360,8 @@ select.in{appearance:none;-webkit-appearance:none}
           <div class="card ptable"><table id="ptab"></table></div>
           <div class="perks">
             <div class="card perk"><div class="pct">20<small>%</small></div><div><b>형제 할인</b><span>형제가 함께 등록하면 20% 할인</span></div></div>
-            <div class="card perk"><div class="pct">20<small>%</small></div><div><b>지인 할인</b><span>지인과 함께 등록하면 두 회원 모두 20% 할인</span></div></div>
+            <div class="card perk"><div class="pct">20<small>%</small></div><div><b>지인 할인</b><span class="sm">추천 회원 1인 20% + 등록 회원 1인 20%</span></div></div>
             <div class="card perk"><div class="pct">10<small>%</small></div><div><b>수업 후기 이벤트</b><span>SNS·맘카페에 후기를 남기면 다음 재등록 10% 할인</span></div></div>
-            <p class="note">모든 할인은 함께 받을 수 있어요.</p>
             <div class="card perk pk"><div class="pct"><svg class="i"><use href="#i-bus"/></svg></div><div><b>픽업 4주마다 1만 원</b><span>수업료 결제할 때 함께 결제해요</span></div></div>
           </div>
         </div>
@@ -384,7 +379,6 @@ select.in{appearance:none;-webkit-appearance:none}
             <span><i style="background:var(--full-bg);border:2px solid var(--full)"></i>마감</span>
             <span class="small">· 평일 60분, 주말 90분 수업</span>
           </div>
-          <button class="btn turf" data-go="4">정보 입력하러 가기 <svg class="i"><use href="#i-right"/></svg></button>
         </div>
       </section>
 
@@ -411,7 +405,6 @@ select.in{appearance:none;-webkit-appearance:none}
             </ul>
           </div>
         </div>
-        <div class="actions"><button class="btn turf" data-go="4">정보 입력하러 가기 <svg class="i"><use href="#i-right"/></svg></button></div>
       </section>
 
       <!-- 5 정보 입력 (1번에서 누른 버튼에 맞는 화면) -->
@@ -421,27 +414,11 @@ select.in{appearance:none;-webkit-appearance:none}
       <section class="pg" aria-label="코치 안내">
         <div class="head"><h2 class="pt">코치 안내</h2><p class="ps">야구 전문 코치들이 아이 눈높이에 맞춰 직접 지도해요.</p></div>
         <div class="coaches" id="coaches"></div>
-        <div class="card curri">
-          <div class="bar">
-            <div style="flex:10">안전<small>10분</small></div>
-            <div style="flex:10">워밍업<small>10분</small></div>
-            <div style="flex:10">수비<small>10분</small></div>
-            <div style="flex:10">타격<small>10분</small></div>
-            <div style="flex:20">실전 경기<small>20분</small></div>
-          </div>
-          <p class="small" style="margin-top:8px">60분 수업 구성 · 주말반은 1시간 30분이에요.</p>
-        </div>
-        <div class="photos">
-          <img src="img/p1.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p2.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p3.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p4.jpg" alt="야구장 나들이 사진" width="420" height="525">
-        </div>
       </section>
 
       <!-- 7 문의 -->
       <section class="pg" aria-label="문의">
-        <div class="head"><h2 class="pt">궁금하신 사항은 편하게 연락 주세요</h2><p class="ps">상담 시간에는 대표가 직접 상담해요. 그 외 시간에는 카카오톡 채널로 남겨 주시면 연락드려요.</p></div>
+        <div class="head"><h2 class="pt">궁금하신 사항은 편하게 연락 주세요</h2><p class="ps">상담 시간 외에도 편하게 연락 주시면 확인 후 답변드려요.</p></div>
         <div class="contact">
           <div class="cbox">
             <div class="card kakao">
@@ -663,27 +640,44 @@ select.in{appearance:none;-webkit-appearance:none}
 
   // ---------- 코치 안내: 코치를 더하려면 이 목록에 한 줄 + img 폴더에 사진 (가로세로 비슷한 사진, 300px 정도) ----------
   //  예) { name: '최충연', role: '투수', img: 'img/coach-choi.jpg', lines: ['전 ○○', '…'] }
+  //  lines = 사진 옆 요약, hist = 이력, awards = 경력 (비워도 됨)
   var COACHES = [
-    { name: '문경찬', role: '투수 · 트레이닝', img: 'img/coach-moon.jpg', lines: ['전 KIA 타이거즈 · NC 다이노스 · 롯데 자이언츠 투수', '2019 프리미어12 국가대표', '2014 WBSC 야구월드컵 국가대표', '국군체육부대 상무 야구단', '건국대학교 체육교육과'] },
-    { name: '차희태', role: '타격 · 포수', img: 'img/coach-cha.jpg', lines: ['전 삼성 라이온즈 (2015~2020)', '동국대학교 체육교육과', '전국체전 야구 일반부 금메달 (2013 · 2014)', '대학 시절 전국대회 우승 다수'] }
+    { name: '문경찬', role: '투수 · 트레이닝', img: 'img/coach-moon.jpg',
+      lines: ['전 KIA 타이거즈 · NC 다이노스 · 롯데 자이언츠 투수', '2019 프리미어12 국가대표', '2014 WBSC 야구월드컵 국가대표'],
+      hist: ['2005~2007 동인천중학교', '2008~2010 인천고등학교', '2011~2014 건국대학교 (체육교육과)', '2014 WBSC 야구월드컵 국가대표', '2015~2020 KIA 타이거즈',
+        '2015~2017 국군체육부대 상무 야구단', '2019 프리미어12 국가대표', '2020~2021 NC 다이노스', '2022~2023 롯데 자이언츠'],
+      awards: ['2008 제30회 대붕기 전국고교야구대회 우승', '2008 제6회 미추홀기 전국고교야구대회 우승', '2010 제8회 미추홀기 전국고교야구대회 준우승',
+        '2012 제46회 대통령기 전국대학야구대회 준우승', '2012 제5회 KBO 총재기 전국대학야구대회 준우승', '2012 제93회 전국체전 야구 일반부 우승 (금메달)',
+        '2013 제47회 대통령기 전국대학야구대회 우승 (우수투수상)', '2014 제53회 회장기 전국대학 춘계리그 준우승 (감투상)', '2014 제17회 인천 아시안게임 아마추어 쿼터 후보'] },
+    { name: '차희태', role: '타격 · 포수', img: 'img/coach-cha.jpg',
+      lines: ['전 삼성 라이온즈 (2015~2020)', '동국대학교 체육교육과', '대학 시절 전국대회 우승 다수'],
+      hist: ['2001~2004 인천 숭의초등학교', '2005~2007 동인천중학교', '2008~2010 군산상업고등학교', '2011~2014 동국대학교 (체육교육과)', '2015~2020 삼성 라이온즈'],
+      awards: ['2004 제2회 SK와이번스 대회 우승 (최우수선수상)', '2004 제47회 인천고 대회 우승 (수훈선수상)', '2004 제48회 동산고 대회 준우승 (감투상)',
+        '2007 제51회 동산고 대회 우승 (수훈선수상)', '2007 제50회 인천고 대회 준우승 (수훈선수상)', '2008 제30회 대붕기 전국고교야구대회 우승',
+        '2008 제6회 미추홀기 전국고교야구대회 우승', '2010 제40회 봉황대기 전국고교야구대회 준우승 (최다도루상)', '2012 제5회 KBO 총재기 전국대학야구대회 우승',
+        '2013 제52회 전국대학야구 춘계리그 우승', '2013 제68회 전국대학야구 선수권대회 우승', '2013 제94회 전국체전 야구 일반부 우승 (금메달)',
+        '2014 제7회 KBO 총재기 전국대학야구대회 우승', '2014 제53회 전국대학야구 춘계리그 우승', '2014 제69회 전국대학야구 선수권대회 우승',
+        '2014 제95회 전국체전 야구 일반부 우승 (금메달)'] }
   ];
   (function () {
     var box = $('#coaches');
     box.style.setProperty('--n', Math.min(COACHES.length, 3));
     box.classList.toggle('many', COACHES.length >= 3);
+    var li = function (a, cls) { return '<ul' + (cls ? ' class="' + cls + '"' : '') + '>' + (a || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
     box.innerHTML = COACHES.map(function (c) {
       return '<div class="card coach"><img src="' + esc(c.img) + '" alt="' + esc(c.name) + ' 코치" width="300" height="300"><div><span class="role">' + esc(c.role) + '</span>' +
-        '<b>' + esc(c.name) + ' 코치</b><ul>' + c.lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>';
+        '<b>' + esc(c.name) + ' 코치</b>' + li(c.lines, '') + '</div>' +
+        ((c.hist || []).length ? '<div class="full"><h4>이력</h4>' + li(c.hist, 'more') + '</div>' : '') +
+        ((c.awards || []).length ? '<div class="full"><h4>경력</h4>' + li(c.awards, 'more') + '</div>' : '') + '</div>';
     }).join('');
   })();
 
   // ---------- 금액표 (설정 탭 상품: 4주 12만 원 + 주 1회마다 6만 원, 8주 23만 원 + 11만 원) ----------
   (function () {
-    var h = '<thead><tr><th>주 횟수</th><th>4주권</th><th class="k8">8주권</th><th></th></tr></thead><tbody>';
+    var h = '<thead><tr><th>주 횟수</th><th>4주권</th><th class="k8">8주권</th></tr></thead><tbody>';
     for (var i = 1; i <= 7; i++) {
-      var a = 12 + 6 * (i - 1), b = 23 + 11 * (i - 1), save = a * 2 - b;
-      h += '<tr><td>주 ' + i + '회</td><td class="n">' + a + '<small>만 원</small></td><td class="n8">' + b + '<small>만 원</small></td>' +
-        '<td><span class="save">' + save + '만 원 아껴요</span></td></tr>';
+      var a = 12 + 6 * (i - 1), b = 23 + 11 * (i - 1);
+      h += '<tr><td>주 ' + i + '회</td><td class="n">' + a + '<small>만 원</small></td><td class="n8">' + b + '<small>만 원</small></td></tr>';
     }
     $('#ptab').innerHTML = h + '</tbody>';
   })();
