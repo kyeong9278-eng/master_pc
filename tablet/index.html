@@ -16,7 +16,7 @@
   - 주소: https://kyeong9278-eng.github.io/master_pc/tablet/  (처음 한 번 #u=웹앱주소 로 열거나 연결 화면에서 넣음)
   - 7쪽: 체험 버튼(처음) · 금액표 · 시간표 · 픽업 · 정보 입력(1쪽에서 고른 것) · 코치 안내 · 문의. 옆으로 밀거나 아래 버튼으로 넘김
   - 서버: 마스터 매니저 웹앱 doPost (PC입구.gs) 의 v2tab_* 함수. 태블릿 열쇠로만 부름
-  - 학생 정보·비밀값은 이 파일에 없음. 1분 동안 안 만지면 처음 쪽으로 돌아가고 적던 내용은 지움
+  - 학생 정보·비밀값은 이 파일에 없음. 5분 동안 안 만지면 처음 쪽으로 돌아가고 적던 내용은 지움
 -->
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -125,6 +125,7 @@ body.flow .arrow{display:none !important}
 .perk b{font-size:20px;display:block}
 .perk span{font-size:16px;color:var(--ink-2)}
 .perk span.sm{font-size:14px}
+.vat{margin:0;padding:2px 6px;font-size:17px;font-weight:700;color:var(--ink-2)}
 .perk.pk{background:var(--turf-deep);color:#fff}
 .perk.pk .pct{color:var(--gold);font-size:38px}
 .perk.pk span{color:#cfe6d6}
@@ -373,6 +374,7 @@ select.in{appearance:none;-webkit-appearance:none}
             <div class="card perk"><div class="pct">20<small>%</small></div><div><b>지인 할인</b><span class="sm">추천 회원 1인 20% + 등록 회원 1인 20%</span></div></div>
             <div class="card perk"><div class="pct">10<small>%</small></div><div><b>수업 후기 이벤트</b><span>SNS·맘카페에 후기를 남기면 다음 재등록 10% 할인</span></div></div>
             <div class="card perk pk"><div class="pct"><svg class="i"><use href="#i-bus"/></svg></div><div><b>픽업 4주마다 1만 원</b><span>수업료 결제할 때 함께 결제해요</span></div></div>
+            <p class="vat">카드 결제 시 부가세 10% 별도</p>
           </div>
         </div>
       </section>
@@ -493,7 +495,7 @@ select.in{appearance:none;-webkit-appearance:none}
   </div>
 </div>
 
-<!-- 1분 동안 안 만졌을 때 -->
+<!-- 5분 동안 안 만졌을 때 -->
 <div class="ov" id="idle" hidden>
   <div class="sheet idle" role="alertdialog" aria-modal="true">
     <h2>계속 작성하시겠어요?</h2>
@@ -510,7 +512,7 @@ select.in{appearance:none;-webkit-appearance:none}
   'use strict';
   var URL_KEY = 'mapc_url', KEY = 'mat_key', KBY = 'mat_by', SLOTS = 'mat_slots', QK = 'mat_q';
   var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-  var N = 7, IDLE_MS = 60000;
+  var N = 7, IDLE_MS = 5 * 60000;   // 5분 동안 안 만지면 처음으로 (2026-12-15 대표 요청)
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = {
@@ -1037,7 +1039,7 @@ select.in{appearance:none;-webkit-appearance:none}
   // 입력 칸을 누르면 키보드에 가리지 않게 가운데로
   tr.addEventListener('focusin', function (e) { var t = e.target; if (/INPUT|TEXTAREA/.test(t.tagName)) setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 300); });
 
-  // ---------- 1분 동안 안 만지면 처음으로 ----------
+  // ---------- 5분 동안 안 만지면 처음으로 ----------
   var last = Date.now(), idleOn = false, idleN = 0, idleT = null;
   ['pointerdown', 'keydown', 'input', 'wheel'].forEach(function (ev) { document.addEventListener(ev, function () { last = Date.now(); }, { passive: true, capture: true }); });
   function typed() { var f = T.f || {}; return T.mode !== 'home' && T.mode !== 'done' && Object.keys(f).some(function (k) { return f[k] && k !== 'agree'; }) || T.digits; }
