@@ -267,6 +267,13 @@ details.more[open]{padding-bottom:20px}
 .qa b{display:flex;gap:10px;font-size:19px;font-weight:900}
 .qa b::before{content:"Q";font-family:var(--display);font-weight:400;color:var(--stitch);font-size:24px;line-height:1.2}
 .qa p{margin-top:2px;padding-left:28px;font-size:17px;line-height:1.5;color:var(--ink-2)}
+.bank{margin-top:22px;padding:18px 26px;display:flex;align-items:center;gap:6px 28px;flex-wrap:wrap;border:2px solid var(--turf)}
+.bank .lab{font-size:18px;color:var(--ink-2);font-weight:700;display:flex;align-items:center;gap:8px}
+.acct{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.acct .bk{font-size:22px;font-weight:900;color:var(--turf-deep)}
+.acct>b{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.5px;color:var(--ink);-webkit-user-select:text;user-select:text}
+.acct .own{font-size:20px;color:var(--ink-2)}
+.acct .own b{color:var(--ink)}
 
 /* 겹창 */
 .ov{position:fixed;inset:0;z-index:50;background:rgba(14,30,22,.55);display:grid;place-items:center;padding:24px}
@@ -443,6 +450,10 @@ select.in{appearance:none;-webkit-appearance:none}
             <div class="qa"><b>글러브와 배트를 사야 하나요?</b><p>처음에는 센터 장비로 수업할 수 있어요. 꾸준히 배우게 되면 개인 장비 구매를 추천드려요.</p></div>
             <div class="qa"><b>결석하면 어떻게 하나요?</b><p>결석 예정일을 미리 연락 주시면 등록 기간 안에 보강 수업을 예약할 수 있어요. 보강 수업은 원칙적으로 픽업이 없어요.</p></div>
           </div>
+        </div>
+        <div class="card bank">
+          <span class="lab"><svg class="i"><use href="#i-won"/></svg>수업료 입금 계좌</span>
+          <div class="acct"><span class="bk">새마을금고</span><b>9003-3041-7042-7</b><span class="own">예금주 <b>문경찬</b></span></div>
         </div>
       </section>
 

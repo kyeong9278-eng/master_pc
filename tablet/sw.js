@@ -2,7 +2,7 @@
 //  - 처음 열 때 화면·사진을 모두 받아 두고, 다음부터는 태블릿에 저장된 것을 바로 띄움 (뒤에서 새 판을 받아 둠)
 //  - 서버(script.google.com) 호출은 건드리지 않음
 //  - 화면을 바꾸면 아래 V 글자를 바꿔야 태블릿이 새 판으로 갈아탐
-var V = 'mat-2026-12-15d';
+var V = 'mat-2026-12-15e';
 var PRE = ['./', './index.html', './manifest.json', './img/logo.png', './img/coach-moon.jpg', './img/coach-cha.jpg',
   '../icons/icon-32.png', '../icons/icon-180.png', '../icons/icon-192.png'];
 
