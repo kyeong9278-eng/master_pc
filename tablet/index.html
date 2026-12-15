@@ -14,7 +14,7 @@
   센터 태블릿 「마스터 안내」 (2026-12-15)
   - 원본: baseball-business 저장소 마스터매니저/pc화면/tablet/ → 공개 저장소 master_pc 의 tablet/ 에 복사
   - 주소: https://kyeong9278-eng.github.io/master_pc/tablet/  (처음 한 번 #u=웹앱주소 로 열거나 연결 화면에서 넣음)
-  - 6쪽: 학원 안내 · 금액표 · 시간표 · 픽업 · 체험 · 문의. 옆으로 밀거나 아래 버튼으로 넘김
+  - 7쪽: 체험 버튼(처음) · 금액표 · 시간표 · 픽업 · 정보 입력(1쪽에서 고른 것) · 코치 안내 · 문의. 옆으로 밀거나 아래 버튼으로 넘김
   - 서버: 마스터 매니저 웹앱 doPost (PC입구.gs) 의 v2tab_* 함수. 태블릿 열쇠로만 부름
   - 학생 정보·비밀값은 이 파일에 없음. 1분 동안 안 만지면 처음 쪽으로 돌아가고 적던 내용은 지움
 -->
@@ -66,7 +66,7 @@ body.flow .arrow{display:none !important}
 .arrow{position:absolute;top:50%;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:var(--shadow);display:grid;place-items:center;font-size:30px;color:var(--turf-deep);z-index:5;transition:opacity .2s}
 .arrow.l{left:16px}.arrow.r{right:16px}
 .arrow[hidden]{display:grid;opacity:0;pointer-events:none}
-#tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--turf-deep)}
+#tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--turf-deep)}
 #tabs button{min-height:64px;border-radius:16px;color:#cfe6d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:16px;font-weight:700;transition:background .2s,color .2s}
 #tabs button svg{font-size:24px}
 #tabs button[aria-selected="true"]{background:#fff;color:var(--turf-deep)}
@@ -87,38 +87,28 @@ body.flow .arrow{display:none !important}
 .muted{color:var(--ink-2)}
 .small{font-size:16px;color:var(--ink-2)}
 
-/* 1 학원 안내 */
-.home{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;align-items:stretch}
-.hero{position:relative;border-radius:var(--r-lg);overflow:hidden;color:#fff;min-height:540px;display:flex}
-@media (min-aspect-ratio:1/1) and (min-width:901px){.home{height:100%;min-height:540px}.hero{min-height:0}}
-.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(14,65,39,.55) 0%,rgba(14,65,39,.88) 62%,rgba(14,65,39,.96) 100%)}
-.hero-in{position:relative;z-index:1;padding:30px 36px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;width:100%}
-.kick{display:inline-block;align-self:flex-start;padding:6px 16px;border-radius:99px;background:var(--gold);color:var(--ink);font-weight:900;font-size:17px}
-.hero h1{font-size:70px;line-height:1.05;letter-spacing:-.5px}
-.hero h1 em{font-style:normal;color:var(--gold)}
-.hero p{font-size:20px;color:#e3f1e7}
-.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.fact{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
-.fact svg{font-size:30px;color:var(--gold)}
-.fact b{display:block;font-size:20px;line-height:1.25}
-.fact span{font-size:15px;color:#cfe6d6}
-.hero .btn{align-self:flex-start;margin-top:6px}
-.side{display:flex;flex-direction:column;gap:12px;min-height:0}
-.h3{font-family:var(--display);font-size:28px;color:var(--turf-deep)}
-.coaches{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.coach{padding:14px;display:flex;flex-direction:column;gap:8px}
-.coach img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 15%;border-radius:16px;background:var(--turf-soft)}
-.coach b{font-family:var(--display);font-size:24px;font-weight:400}
+/* 1 처음 화면 */
+.strip{display:inline-block;margin-bottom:14px;padding:6px 16px;border-radius:99px;background:var(--turf-soft);color:var(--turf-deep);font-size:16px;font-weight:700}
+.choices.big .choice{min-height:360px}
+.choice[aria-pressed="true"]{outline:5px solid var(--gold);outline-offset:4px}
+/* 6 코치 안내 */
+.coaches{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:18px}
+.coach{padding:16px;display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start}
+.coach img{width:150px;height:170px;object-fit:cover;object-position:50% 15%;border-radius:16px;background:var(--turf-soft)}
 .coach .role{font-size:15px;color:var(--turf);font-weight:700}
-.coach ul{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.4;color:var(--ink-2)}
-.curri{padding:14px 18px}
-.bar{display:flex;gap:4px;margin-top:8px;height:58px}
+.coach b{display:block;font-family:var(--display);font-size:30px;font-weight:400;line-height:1.2;margin-bottom:6px}
+.coach ul{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.5;color:var(--ink-2)}
+.coach li{position:relative;padding-left:14px}
+.coach li::before{content:"";position:absolute;left:0;top:10px;width:6px;height:6px;border-radius:50%;background:var(--turf)}
+.coaches.many .coach{grid-template-columns:1fr;align-content:start}
+.coaches.many .coach img{width:100%;height:170px}
+.curri{padding:14px 18px;margin-top:18px}
+.bar{display:flex;gap:4px;height:54px}
 .bar div{border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:16px;line-height:1.2;color:#fff;background:var(--turf)}
 .bar div small{font-size:13px;opacity:.85;font-weight:500}
 .bar div:last-child{background:var(--stitch)}
-.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
-.photos img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px;background:var(--turf-soft)}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.photos img{width:100%;height:150px;object-fit:cover;border-radius:16px;background:var(--turf-soft)}
 
 /* 2 금액표 */
 .price{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:start}
@@ -304,17 +294,17 @@ select.in{appearance:none;-webkit-appearance:none}
   .arrow{display:none !important}
 }
 @media (max-aspect-ratio:1/1),(max-width:900px){
-  .home,.price,.contact,.pk2,.pinwrap{grid-template-columns:1fr}
-  .hero{min-height:520px}
-  .hero h1{font-size:64px}
+  .price,.contact,.pk2,.pinwrap,.coaches{grid-template-columns:1fr}
+  .coaches.many .coach{grid-template-columns:150px 1fr}
+  .coaches.many .coach img{width:150px}
   .steps{grid-template-columns:1fr;gap:28px}
   .step:not(:last-child)::after{right:50%;top:auto;bottom:-22px;transform:translateX(50%) rotate(135deg)}
   .choices{grid-template-columns:1fr}
-  .choice{min-height:170px}
+  .choice,.choices.big .choice{min-height:170px}
   .choice svg{font-size:44px}
   .form{grid-template-columns:1fr}
   .brand span{display:none}
-  #tabs button{font-size:14px}
+  #tabs button{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){
   #track,.choice,.btn,.key{transition:none !important}
@@ -355,53 +345,16 @@ select.in{appearance:none;-webkit-appearance:none}
   <main id="vp">
     <div id="track">
 
-      <!-- 1 학원 안내 -->
-      <section class="pg" aria-label="학원 안내">
-        <div class="home">
-          <div class="hero">
-            <img class="hero-bg" src="img/field.jpg" alt="">
-            <div class="hero-in">
-              <span class="kick">인천 부평구 취미반 야구 교실</span>
-              <h1>신나는<br><em>야구</em> 놀이터</h1>
-              <p>350평 넓은 실내 구장에서 안전하게 수업해요.<br>처음 해보는 아이도 친구들과 함께 즐겁게 뛰어놀아요.</p>
-              <div class="facts">
-                <div class="fact"><svg class="i"><use href="#i-dome"/></svg><div><b>350평 실내</b><span>날씨 걱정 없는 수업</span></div></div>
-                <div class="fact"><svg class="i"><use href="#i-kid"/></svg><div><b>7세부터</b><span>처음이어도 괜찮아요</span></div></div>
-                <div class="fact"><svg class="i"><use href="#i-medal"/></svg><div><b>선수 출신 코치</b><span>프로·국가대표 경력</span></div></div>
-                <div class="fact"><svg class="i"><use href="#i-bus"/></svg><div><b>평일 픽업</b><span>평일 수업 운영</span></div></div>
-              </div>
-              <button class="btn pri big" data-go="4">무료 체험 신청하기 <svg class="i"><use href="#i-right"/></svg></button>
-            </div>
-          </div>
-          <div class="side">
-            <h2 class="h3">야구 전문 코치가 직접 지도해요</h2>
-            <div class="coaches">
-              <div class="card coach"><img src="img/coach-moon.jpg" alt="문경찬 코치" width="300" height="300">
-                <div><span class="role">투수 · 트레이닝</span><br><b>문경찬 코치</b></div>
-                <ul><li>전 KIA · NC · 롯데 투수</li><li>2019 프리미어12 국가대표</li><li>2014 야구월드컵 국가대표</li></ul></div>
-              <div class="card coach"><img src="img/coach-cha.jpg" alt="차희태 코치" width="300" height="300">
-                <div><span class="role">타격 · 포수</span><br><b>차희태 코치</b></div>
-                <ul><li>전 삼성 라이온즈 (2015~2020)</li><li>동국대학교 체육교육과</li><li>대학 시절 전국대회 우승 다수</li></ul></div>
-            </div>
-            <div class="card curri">
-              <h2 class="h3">60분 원샷 커리큘럼</h2>
-              <div class="bar">
-                <div style="flex:10">안전<small>10분</small></div>
-                <div style="flex:10">워밍업<small>10분</small></div>
-                <div style="flex:10">수비<small>10분</small></div>
-                <div style="flex:10">타격<small>10분</small></div>
-                <div style="flex:20">실전 경기<small>20분</small></div>
-              </div>
-              <p class="small" style="margin-top:10px">한 번 수업 안에서 안전 교육부터 실전 경기까지 모두 경험해요. 주말반은 1시간 30분 수업이에요.</p>
-            </div>
-          </div>
+      <!-- 1 처음 화면: 체험 버튼 -->
+      <section class="pg" aria-label="체험 수업">
+        <p class="strip">350평 실내 · 7세부터 · 선수 출신 코치 · 평일 픽업</p>
+        <div class="head"><h2 class="pt">마스터 아카데미에 오신 걸 환영해요</h2><p class="ps">해당하는 버튼을 눌러 주세요. 금액·시간표·픽업 안내를 보신 뒤 정보를 입력해요.</p></div>
+        <div class="choices big" id="choices1">
+          <button class="choice c1" data-pick="new"><svg class="i"><use href="#i-pen"/></svg><b>처음 왔어요</b><span>무료 체험 수업 신청하기</span></button>
+          <button class="choice c2" data-pick="arrive"><svg class="i"><use href="#i-check"/></svg><b>체험 예약하고 왔어요</b><span>도착 확인 · 내 정보 확인</span></button>
+          <button class="choice c3" data-pick="wish"><svg class="i"><use href="#i-cal"/></svg><b>체험 수업을 마쳤어요</b><span>등록 희망 요일 남기기</span></button>
         </div>
-        <div class="photos">
-          <img src="img/p1.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p2.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p3.jpg" alt="수업 사진" width="420" height="525">
-          <img src="img/p4.jpg" alt="야구장 나들이 사진" width="420" height="525">
-        </div>
+        <p class="warnline" id="noConn1" hidden>태블릿이 아직 연결되지 않았어요. 직원에게 말씀해 주세요.</p>
       </section>
 
       <!-- 2 금액표 -->
@@ -431,7 +384,7 @@ select.in{appearance:none;-webkit-appearance:none}
             <span><i style="background:var(--full-bg);border:2px solid var(--full)"></i>마감</span>
             <span class="small">· 평일 60분, 주말 90분 수업</span>
           </div>
-          <button class="btn turf" data-go="4">체험 신청하러 가기 <svg class="i"><use href="#i-right"/></svg></button>
+          <button class="btn turf" data-go="4">정보 입력하러 가기 <svg class="i"><use href="#i-right"/></svg></button>
         </div>
       </section>
 
@@ -458,12 +411,35 @@ select.in{appearance:none;-webkit-appearance:none}
             </ul>
           </div>
         </div>
+        <div class="actions"><button class="btn turf" data-go="4">정보 입력하러 가기 <svg class="i"><use href="#i-right"/></svg></button></div>
       </section>
 
-      <!-- 5 체험 -->
-      <section class="pg" aria-label="체험 신청"><div id="tr"></div></section>
+      <!-- 5 정보 입력 (1번에서 누른 버튼에 맞는 화면) -->
+      <section class="pg" aria-label="정보 입력"><div id="tr"></div></section>
 
-      <!-- 6 문의 -->
+      <!-- 6 코치 안내 -->
+      <section class="pg" aria-label="코치 안내">
+        <div class="head"><h2 class="pt">코치 안내</h2><p class="ps">야구 전문 코치들이 아이 눈높이에 맞춰 직접 지도해요.</p></div>
+        <div class="coaches" id="coaches"></div>
+        <div class="card curri">
+          <div class="bar">
+            <div style="flex:10">안전<small>10분</small></div>
+            <div style="flex:10">워밍업<small>10분</small></div>
+            <div style="flex:10">수비<small>10분</small></div>
+            <div style="flex:10">타격<small>10분</small></div>
+            <div style="flex:20">실전 경기<small>20분</small></div>
+          </div>
+          <p class="small" style="margin-top:8px">60분 수업 구성 · 주말반은 1시간 30분이에요.</p>
+        </div>
+        <div class="photos">
+          <img src="img/p1.jpg" alt="수업 사진" width="420" height="525">
+          <img src="img/p2.jpg" alt="수업 사진" width="420" height="525">
+          <img src="img/p3.jpg" alt="수업 사진" width="420" height="525">
+          <img src="img/p4.jpg" alt="야구장 나들이 사진" width="420" height="525">
+        </div>
+      </section>
+
+      <!-- 7 문의 -->
       <section class="pg" aria-label="문의">
         <div class="head"><h2 class="pt">궁금하신 사항은 편하게 연락 주세요</h2><p class="ps">상담 시간에는 대표가 직접 상담해요. 그 외 시간에는 카카오톡 채널로 남겨 주시면 연락드려요.</p></div>
         <div class="contact">
@@ -499,12 +475,13 @@ select.in{appearance:none;-webkit-appearance:none}
   </main>
 
   <nav id="tabs" role="tablist" aria-label="쪽 고르기">
-    <button role="tab" data-i="0"><svg class="i"><use href="#i-home"/></svg>학원 안내</button>
+    <button role="tab" data-i="0"><svg class="i"><use href="#i-home"/></svg>체험 수업</button>
     <button role="tab" data-i="1"><svg class="i"><use href="#i-won"/></svg>금액표</button>
     <button role="tab" data-i="2"><svg class="i"><use href="#i-cal"/></svg>시간표</button>
     <button role="tab" data-i="3"><svg class="i"><use href="#i-bus"/></svg>픽업 안내</button>
-    <button role="tab" data-i="4" class="cta-tab"><svg class="i"><use href="#i-pen"/></svg>체험 신청</button>
-    <button role="tab" data-i="5"><svg class="i"><use href="#i-chat"/></svg>문의</button>
+    <button role="tab" data-i="4" class="cta-tab"><svg class="i"><use href="#i-pen"/></svg>정보 입력</button>
+    <button role="tab" data-i="5"><svg class="i"><use href="#i-medal"/></svg>코치 안내</button>
+    <button role="tab" data-i="6"><svg class="i"><use href="#i-chat"/></svg>문의</button>
   </nav>
 </div>
 
@@ -542,7 +519,7 @@ select.in{appearance:none;-webkit-appearance:none}
   'use strict';
   var URL_KEY = 'mapc_url', KEY = 'mat_key', KBY = 'mat_by', SLOTS = 'mat_slots', QK = 'mat_q';
   var DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-  var N = 6, IDLE_MS = 60000, CHECK_MS = 10000;
+  var N = 7, IDLE_MS = 60000;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var store = {
@@ -637,6 +614,7 @@ select.in{appearance:none;-webkit-appearance:none}
     $('#prev').hidden = i === 0; $('#next').hidden = i === N - 1;
     pages.forEach(function (p, k) { p.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
     if (i === 2 || i === 4) refresh(false);
+    updLock();
   }
   tabs.forEach(function (b) { b.addEventListener('click', function () { go(+b.getAttribute('data-i')); }); });
   $('#prev').addEventListener('click', function () { go(idx - 1); });
@@ -682,6 +660,22 @@ select.in{appearance:none;-webkit-appearance:none}
   vp.addEventListener('pointerup', function (e) { endDrag(e, false); });
   vp.addEventListener('pointercancel', function (e) { endDrag(e, true); });
   vp.addEventListener('click', function (e) { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
+
+  // ---------- 코치 안내: 코치를 더하려면 이 목록에 한 줄 + img 폴더에 사진 (가로세로 비슷한 사진, 300px 정도) ----------
+  //  예) { name: '최충연', role: '투수', img: 'img/coach-choi.jpg', lines: ['전 ○○', '…'] }
+  var COACHES = [
+    { name: '문경찬', role: '투수 · 트레이닝', img: 'img/coach-moon.jpg', lines: ['전 KIA 타이거즈 · NC 다이노스 · 롯데 자이언츠 투수', '2019 프리미어12 국가대표', '2014 WBSC 야구월드컵 국가대표', '국군체육부대 상무 야구단', '건국대학교 체육교육과'] },
+    { name: '차희태', role: '타격 · 포수', img: 'img/coach-cha.jpg', lines: ['전 삼성 라이온즈 (2015~2020)', '동국대학교 체육교육과', '전국체전 야구 일반부 금메달 (2013 · 2014)', '대학 시절 전국대회 우승 다수'] }
+  ];
+  (function () {
+    var box = $('#coaches');
+    box.style.setProperty('--n', Math.min(COACHES.length, 3));
+    box.classList.toggle('many', COACHES.length >= 3);
+    box.innerHTML = COACHES.map(function (c) {
+      return '<div class="card coach"><img src="' + esc(c.img) + '" alt="' + esc(c.name) + ' 코치" width="300" height="300"><div><span class="role">' + esc(c.role) + '</span>' +
+        '<b>' + esc(c.name) + ' 코치</b><ul>' + c.lines.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>';
+    }).join('');
+  })();
 
   // ---------- 금액표 (설정 탭 상품: 4주 12만 원 + 주 1회마다 6만 원, 8주 23만 원 + 11만 원) ----------
   (function () {
@@ -747,7 +741,8 @@ select.in{appearance:none;-webkit-appearance:none}
   function blank() { return { mode: 'home', flow: '', digits: '', list: null, item: null, f: {}, sel: {}, msg: '', dupHint: null, busy: false, editPhone: false }; }
   T = blank();
   var tr = $('#tr');
-  function setLock(v) { lock = v; document.body.classList.toggle('flow', v); }
+  // 5번에서 입력 중일 때만 밀기를 막음 (1번에서 고르고 2·3·4번을 볼 때는 밀 수 있음)
+  function updLock() { var v = idx === 4 && T && T.mode !== 'home' && T.mode !== 'done'; lock = v; document.body.classList.toggle('flow', v); }
   function dayOf(d) { var p = String(d).split('-').map(Number); return p.length === 3 ? ['일', '월', '화', '수', '목', '금', '토'][new Date(p[0], p[1] - 1, p[2]).getDay()] : ''; }
   function whenTxt(x) {
     if (!x.date) return '체험 날짜를 정하는 중';
@@ -809,10 +804,9 @@ select.in{appearance:none;-webkit-appearance:none}
   }
 
   function render() {
-    setLock(T.mode !== 'home' && T.mode !== 'done');
     var h = '';
     if (T.mode === 'home') {
-      h = '<div class="head"><h2 class="pt">체험 수업</h2><p class="ps">해당하는 버튼을 눌러 주세요.</p></div>' +
+      h = '<div class="head"><h2 class="pt">정보 입력</h2><p class="ps">해당하는 버튼을 눌러 주세요.</p></div>' +
         '<div class="choices">' +
         '<button class="choice c1" data-act="new">' + ic('pen') + '<b>처음 왔어요</b><span>무료 체험 수업 신청하기</span></button>' +
         '<button class="choice c2" data-act="arrive">' + ic('check') + '<b>체험 예약하고 왔어요</b><span>도착 확인 · 내 정보 확인</span></button>' +
@@ -880,9 +874,12 @@ select.in{appearance:none;-webkit-appearance:none}
       }
     } else if (T.mode === 'done') {
       h = '<div class="done"><div class="ok">' + ic('check') + '</div><h2>' + esc(T.doneT) + '</h2><p>' + T.doneP + '</p>' +
-        '<div class="actions" style="justify-content:center"><button class="btn big" data-act="home">처음으로</button><button class="btn turf big" data-go="0">학원 안내 보기</button></div></div>';
+        '<div class="actions" style="justify-content:center"><button class="btn turf big" data-act="home">처음으로</button><button class="btn big" data-go="5">코치 안내 보기</button></div></div>';
     }
     tr.innerHTML = h;
+    $$('#choices1 [data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', T.mode !== 'home' && T.mode !== 'done' && T.flow === b.getAttribute('data-pick') ? 'true' : 'false'); });
+    $('#noConn1').hidden = connected();
+    updLock();
   }
   function reset(toPage) {
     T = blank(); render(); hideIdle();
@@ -973,8 +970,8 @@ select.in{appearance:none;-webkit-appearance:none}
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'home') { reset(); return; }
-    if (act === 'new') { if (needConn()) return; var keepPhone = T.mode === 'pick' ? '' : ''; T = blank(); T.mode = 'new'; T.f.phone = keepPhone; render(); pages[4].scrollTop = 0; return; }
+    if (act === 'home') { reset(0); return; }
+    if (act === 'new') { if (needConn()) return; T = blank(); T.mode = 'new'; T.flow = 'new'; render(); pages[4].scrollTop = 0; return; }
     if (act === 'arrive' || act === 'wish') { if (needConn()) return; T = blank(); T.mode = 'find'; T.flow = act; render(); return; }
     if (act === 'refind') { T.mode = 'find'; T.digits = ''; T.msg = ''; T.busy = false; render(); return; }
     if (act === 'repick') { T.mode = 'pick'; render(); return; }
@@ -1014,6 +1011,13 @@ select.in{appearance:none;-webkit-appearance:none}
       else done('환영해요, ' + nm + ' 학생', '코치님께 도착을 알렸어요. 잠시만 기다려 주세요.');
       return;
     }
+  });
+  $('#choices1').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pick]');
+    if (!b || needConn()) return;
+    var act = b.getAttribute('data-pick');
+    T = blank(); T.flow = act; T.mode = act === 'new' ? 'new' : 'find';
+    render(); pages[4].scrollTop = 0; go(1);
   });
   tr.addEventListener('input', function (e) {
     var t = e.target, n = t.name;
