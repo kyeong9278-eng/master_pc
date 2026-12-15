@@ -1,0 +1,14 @@
+{
+  "name": "마스터 픽업",
+  "short_name": "마스터 픽업",
+  "description": "마스터아카데미 기사 화면 (휴대폰)",
+  "start_url": "./driver.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f3d24",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
