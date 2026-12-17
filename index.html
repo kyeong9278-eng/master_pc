@@ -883,7 +883,7 @@
     })).then(function () { W.busy--; if (S.tab === 'sched' && !editing()) drawSched(); }, function () { W.busy--; });
   }
   function moveWeek(k) { W.mon = k === 0 ? mondayOf(todayStr()) : addDays(W.mon, 7 * k); W.sel = null; drawSched(); loadWeek(false); }
-  function subTab(t) { W.sub = t; drawSched(); if (t === 'wait' && !W.waits) loadWaits(); if (t === 'ro') call('v2adm_roster').then(function (r) { W.ro = r; if (S.tab === 'sched') drawSched(); }); }
+  function subTab(t) { W.sub = t; drawSched(); if (t === 'wait' && !W.waits) loadWaits(); if (t === 'hol') loadHol(); if (t === 'ro') call('v2adm_roster').then(function (r) { W.ro = r; if (S.tab === 'sched') drawSched(); }); }
 
   function capOf(date, time) {
     if (!W.ro) return '';
@@ -899,10 +899,11 @@
     if (S.tab !== 'sched') return;
     var dates = weekDates(), today = todayStr();
     var h = '<div class="wbar"><button onclick="moveWeek(-1)">◀ 지난 주</button><span class="wk">' + md(dates[0]) + ' (월) ~ ' + md(dates[dates.length - 1]) + ' (일) · ' + WEEKS + '주</span><button onclick="moveWeek(1)">다음 주 ▶</button><button onclick="moveWeek(0)">이번 주</button>';
-    h += '<span class="sub" style="margin-left:14px"><button class="' + (W.sub === 'week' ? 'on' : '') + '" onclick="subTab(\'week\')">주간 시간표</button> <button class="' + (W.sub === 'ro' ? 'on' : '') + '" onclick="subTab(\'ro\')">반편성표 (고정 스케줄)</button> <button class="' + (W.sub === 'wait' ? 'on' : '') + '" onclick="subTab(\'wait\')">보강대기' + (W.waits ? ' ' + W.waits.length : '') + '</button></span>';
+    h += '<span class="sub" style="margin-left:14px"><button class="' + (W.sub === 'week' ? 'on' : '') + '" onclick="subTab(\'week\')">주간 시간표</button> <button class="' + (W.sub === 'ro' ? 'on' : '') + '" onclick="subTab(\'ro\')">반편성표 (고정 스케줄)</button> <button class="' + (W.sub === 'wait' ? 'on' : '') + '" onclick="subTab(\'wait\')">보강대기' + (W.waits ? ' ' + W.waits.length : '') + '</button> <button class="' + (W.sub === 'hol' ? 'on' : '') + '" onclick="subTab(\'hol\')">📅 휴무일</button></span>';
     h += '<span class="sp"></span>' + (W.busy ? '<span class="muted">받는 중…</span>' : '') + '<button onclick="loadWeek(true);W.waits=null;if(W.sub===\'wait\')loadWaits()">새로고침</button></div>';
     if (W.sub === 'ro') { $('main').innerHTML = h + rosterHtml(); return; }
     if (W.sub === 'wait') { $('main').innerHTML = h + waitsHtml(); return; }
+    if (W.sub === 'hol') { var hd = $('holD') ? $('holD').value : '', hn = $('holN') ? $('holN').value : ''; $('main').innerHTML = h + holHtml(); if (hd) $('holD').value = hd; if (hn) $('holN').value = hn; return; }
     h += '<div class="wbar lg" style="position:static;padding:6px 20px;border:0;background:transparent"><span class="muted">칸 = 인원/정원 · 이름 색: </span><span class="nm a-출석">출석</span><span class="nm a-결석">결석</span><span class="nm a-취소">취소</span><span class="nm t-체험">체험</span><span class="nm t-보강">보강</span><span class="nm unpaid">미결제</span><span class="muted" style="margin-left:14px">묶음: </span><span class="cgl c-1">1호차</span><span class="cgl c-2">2호차</span><span class="cgl c-x">개별</span><span class="muted" style="margin-left:6px">· 이름 아래 = 승차 시간</span></div>';
     var nowH = new Date().getHours();
     h += '<div class="sched"><div>';
@@ -1103,6 +1104,64 @@
     });
   }
 
+
+  // 📅 휴무일 (2026-12-17): 넣으면 그날 수업이 있을 때 확인 창 → [예] 휴무일 저장 + 수업 밀기(맨 뒤 1회 추가), [아니요] 저장 안 함
+  //  밀린 수업은 1 오늘 할 일 → 📅 휴무로 밀린 수업 (☐ 안내완료). 디스코드 알림 없음. 서버 v2pc_holidays·holidayAdd·holidayDel
+  var HOL = { data: null, err: null, busy: false };
+  function loadHol() {
+    return call('v2pc_holidays').then(function (r) { HOL.data = r; HOL.err = null; if (S.tab === 'sched' && W.sub === 'hol') drawSched(); })
+      .catch(function (e) { HOL.err = e; if (S.tab === 'sched' && W.sub === 'hol') drawSched(); });
+  }
+  function holHtml() {
+    var h = '<div style="padding:12px 20px 60px;display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start">';
+    h += '<div class="card" style="padding:16px"><b style="font-size:16px">📅 휴무일 넣기</b>';
+    h += '<div style="margin-top:12px">' + '<label>날짜</label><input type="date" id="holD" min="' + esc(todayStr()) + '" style="width:100%"></div>';
+    h += '<div style="margin-top:10px"><label>사유 (예: 설날, 학원 사정)</label><input id="holN" maxlength="30" style="width:100%" onkeydown="if(event.key===\'Enter\')holAdd()"></div>';
+    h += '<button class="main" style="width:100%;margin-top:14px;min-height:42px" onclick="holAdd()"' + (HOL.busy ? ' disabled' : '') + '>' + (HOL.busy ? '저장 중…' : '휴무일 넣기') + '</button>';
+    h += '<div class="info" style="margin-top:12px;line-height:1.6">· 그날 잡힌 수업이 있으면 목록을 보여 주고 한 번 더 물어요.<br>· [예] → 그날 수업을 취소하고, 정규·특강은 수강권 <b>맨 뒤에 1회</b>씩 붙여요. 보강은 원래 결석이 다시 보강대기, 체험은 직접 다시 잡아 주세요.<br>· [아니요] → 아무것도 저장하지 않아요.<br>· 밀린 수업은 <b>1 오늘 할 일 → 📅 휴무로 밀린 수업</b>에 보여요. 학부모께 알린 뒤 [안내완료]를 누르면 사라져요.<br>· 디스코드 알림은 보내지 않아요.</div></div>';
+    h += '<div class="card wt" style="padding:0">';
+    if (HOL.err) h += pcOldMsg(HOL.err);
+    else if (!HOL.data) h += '<div style="padding:20px">불러오는 중…</div>';
+    else {
+      var L = HOL.data.list, up = L.filter(function (x) { return !x.past; }), past = L.filter(function (x) { return x.past; }).reverse().slice(0, 10);
+      if (HOL.data.moved) h += '<div class="info" style="margin:12px">📅 휴무로 밀린 수업 중 아직 안내 안 한 것 <b>' + HOL.data.moved + '건</b> → <a href="#" onclick="showTab(\'today\');return false">1 오늘 할 일</a>에서 확인하세요.</div>';
+      h += '<table><tr><th>날짜</th><th>요일</th><th>사유</th><th>남은 예약 수업</th><th></th></tr>';
+      if (!up.length) h += '<tr><td colspan="5" class="muted" style="text-align:center;padding:20px">앞으로 잡힌 휴무일이 없어요.</td></tr>';
+      up.forEach(function (x) {
+        h += '<tr><td><b>' + esc(x.date) + '</b></td><td>' + esc(x.day) + '</td><td>' + esc(x.name || '휴무') + '</td><td class="' + (x.left ? 'hl' : '') + '">' + (x.left ? x.left + '개 (시트 메뉴 「휴무일 점검」)' : '') + '</td><td><button onclick="holDel(\'' + esc(x.date) + '\')">지우기</button></td></tr>';
+      });
+      if (past.length) {
+        h += '<tr><th colspan="5" style="background:#f6f7f6">지난 휴무일 (최근 10개)</th></tr>';
+        past.forEach(function (x) { h += '<tr class="muted"><td>' + esc(x.date) + '</td><td>' + esc(x.day) + '</td><td>' + esc(x.name || '휴무') + '</td><td></td><td></td></tr>'; });
+      }
+      h += '</table>';
+    }
+    return h + '</div></div>';
+  }
+  function holAdd(ans) {
+    var d = $('holD') ? $('holD').value : '', n = $('holN') ? $('holN').value.trim() : '';
+    if (!d) { toast('휴무일 날짜를 골라 주세요.', true); return; }
+    if (HOL.busy) return;
+    HOL.busy = true; drawSched();
+    call('v2pc_holidayAdd', [d, n, ans || []], true).then(function (r) {
+      HOL.busy = false;
+      if (r && r.ask) { drawSched(); askDlg(r.ask, r.askType || 'YES_NO', function (a) { if (a === 'YES') holAdd(['YES']); else toast('그만뒀어요. 휴무일을 저장하지 않았어요.'); }); return; }
+      if (r && r.err) { drawSched(); toast(r.err, true); return; }
+      toast(((r && r.msgs) || []).concat((r && r.notes) || []).join('\n') || '휴무일을 넣었어요');
+      if ($('holD')) $('holD').value = ''; if ($('holN')) $('holN').value = '';
+      W.at = {}; S.at = 0; dataChanged(); loadHol(); loadWeek(false);
+    }).catch(function (e) { HOL.busy = false; drawSched(); toast(String(e.message).indexOf('알 수 없는 요청') >= 0 ? 'PC입구.gs 새 판(휴무일)이 필요해요. 붙여넣고 새 버전 배포 뒤 F5.' : e.message, true); });
+  }
+  function holDel(d) {
+    askDlg(d + ' 휴무일을 지울까요?\n\n이미 밀린 수업은 원래대로 돌아가지 않아요.', 'YES_NO', function (a) {
+      if (a !== 'YES') return;
+      call('v2pc_holidayDel', [d], true).then(function (r) {
+        if (r && r.err) { toast(r.err, true); return; }
+        toast(((r && r.msgs) || []).join('\n') || '지웠어요');
+        W.at = {}; S.at = 0; dataChanged(); loadHol(); loadWeek(false);
+      }).catch(function (e) { toast(e.message, true); });
+    });
+  }
 
   // ---------------- 3 회원 · 등록 · 체험 (관리자앱 회원·등록·상담 + 코치앱 체험과 같은 서버 함수) ----------------
   //  작은 버튼: [회원] [새 등록] [체험신청] [상담]. 화면 글·규칙은 관리자앱과 같고 PC에 맞게 두 칸으로 놓음
