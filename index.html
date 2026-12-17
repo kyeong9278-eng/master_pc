@@ -42,6 +42,9 @@
   /* 위쪽 띠 + 탭 */
   header { background: var(--gd); color: #fff; display: flex; align-items: center; gap: 6px; padding: 0 16px; position: sticky; top: 0; z-index: 5; height: 50px; }
   header .brand { font-weight: 700; margin-right: 14px; white-space: nowrap; }
+  #fresh { font-size: 12px; color: #cfe6d6; white-space: nowrap; margin-right: 8px; }
+  #fresh.old { color: #ffe08a; }
+  .shared { font-size: 12px; color: var(--muted); margin: 4px 0 0 22px; line-height: 1.5; }
   header nav { display: flex; gap: 2px; height: 100%; }
   header nav button { background: transparent; border: 0; border-radius: 0; color: rgba(255,255,255,.75); padding: 0 14px; height: 100%; border-bottom: 3px solid transparent; white-space: nowrap; }
   header nav button.on { color: #fff; border-bottom-color: #9be3b3; font-weight: 700; }
@@ -361,6 +364,7 @@
   <label>비밀번호</label>
   <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
   <label style="font-weight:400"><input type="checkbox" id="remember" checked> 이 컴퓨터에서 자동 로그인 (60일)</label>
+  <div class="shared">⚠ <b>여러 사람이 같이 쓰는 PC</b>라면 체크를 끄고, 다 쓴 뒤 꼭 <b>[로그아웃]</b>을 눌러 주세요.<br>자동 로그인을 켜면 다음에 켤 때 바로 보이도록 회원·결제 자료를 이 컴퓨터에 저장해요. 로그아웃하면 지워져요.</div>
   <div style="display:flex;gap:8px;margin-top:16px"><button class="main" id="loginGo" style="flex:1" onclick="login()">로그인</button><button onclick="changeUrl()">웹앱 주소 바꾸기</button></div>
   <div id="loginMsg"></div>
 </div>
@@ -370,9 +374,10 @@
     <span class="brand">마스터아카데미</span>
     <nav id="nav"></nav>
     <span class="sp"></span>
+    <span id="fresh" title="켤 때는 이 컴퓨터에 저장해 둔 지난 자료를 먼저 보여 주고, 뒤에서 모든 탭을 새로 받아요"></span>
     <span id="saving" class="hidden">저장 중…</span>
     <span class="who" id="who"></span>
-    <button class="hb" onclick="logout()">로그아웃</button>
+    <button class="hb" onclick="logout()" title="여러 사람이 쓰는 PC면 다 쓴 뒤 꼭 눌러 주세요 (이 컴퓨터에 저장한 자료도 지워져요)">로그아웃</button>
   </header>
   <div id="main"></div>
 </div>
@@ -426,7 +431,7 @@
   /** 로그인 표를 붙여 부르기 (저장이면 위에 '저장 중…') */
   function call(fn, args, save) {
     if (save) { S.saving++; $('saving').classList.remove('hidden'); }
-    return api(fn, [token()].concat(args || [])).finally(function () {
+    return api(fn, [token()].concat(args || [])).then(function (d) { if (!save) snapSoon(); return d; }).finally(function () {
       if (save && --S.saving <= 0) { S.saving = 0; $('saving').classList.add('hidden'); }
     });
   }
@@ -500,31 +505,154 @@
   function logout() {
     api('v2app_logout', [token(), read(REM_KEY)]).catch(function () {});
     setToken(''); store(REM_KEY, '');
-    showLogin('로그아웃했어요.');
+    SNAP.off = true; clearTimeout(SNAP.t);
+    snapClear(function () {   // 이 컴퓨터에 저장한 자료 지우고, 화면 안 자료도 지우려고 새로 엶
+      try { sessionStorage.setItem('mapc_bye', '1'); } catch (e) {}
+      location.reload();
+    });
   }
   function boot() {
+    var bye = ''; try { bye = sessionStorage.getItem('mapc_bye'); sessionStorage.removeItem('mapc_bye'); } catch (e) {}
+    if (bye) { showLogin('로그아웃했어요. 이 컴퓨터에 저장한 자료도 지웠어요.'); return; }
     if (!read(URL_KEY)) { showLogin(); return; }
-    if (token()) { start(); return; }
-    if (read(REM_KEY)) {
-      api('v2pc_resume', [read(REM_KEY)]).then(function (r) {
-        if (r && r.ok) { setToken(r.token); start(); } else { store(REM_KEY, ''); showLogin(r && r.msg); }
-      }).catch(function (e) { showLogin(e.message); });
-      return;
-    }
-    showLogin();
+    var rem = read(REM_KEY);
+    if (!token() && !rem) { showLogin(); return; }
+    // 2026-12-17: 자동 로그인을 켠 컴퓨터면 지난번 자료를 먼저 꺼내 바로 그림 → 뒤에서 새로 받기
+    snapGet(function (o) {
+      var had = !!rem && snapUse(o);
+      if (token()) { start(had); return; }
+      if (had) showApp();
+      api('v2pc_resume', [rem]).then(function (r) {
+        if (r && r.ok) { setToken(r.token); start(had, had); }
+        else { store(REM_KEY, ''); snapClear(); showLogin(r && r.msg); }
+      }).catch(function (e) {
+        if (had) { toast('서버에 연결하지 못했어요. 저장해 둔 자료를 보여 주는 중이에요. 인터넷을 확인하고 F5를 눌러 주세요.\n' + e.message, true); rfBadge(); }
+        else showLogin(e.message);
+      });
+    });
   }
 
   // ---------------- 화면 틀 ----------------
-  function start() {
+  function showApp() {
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     var want = decodeURIComponent((location.hash || '').slice(1));
     if (TABS.some(function (t) { return t[0] === want; })) S.tab = want;
-    drawNav(); showTab(S.tab);
+    drawNav(); showTab(S.tab); rfBadge();
+  }
+  /** had = 저장해 둔 자료로 이미 그림, shown = 화면을 이미 띄움 */
+  function start(had, shown) {
+    if (!shown) showApp();
+    SNAP.keep = !!read(REM_KEY);   // 자동 로그인을 켠 컴퓨터에만 자료 저장
+    if (!SNAP.keep) snapClear();   // 자동 로그인을 끄고 들어오면 예전에 저장한 자료도 지움
+    refreshAll(RF_ALL, had);
     call('v2adm_init').then(function (x) {
       $('who').textContent = x.name + ' (관리자)';
       S.sum = x.sum; if (S.tab === 'today' && !S.dash) drawToday();
     }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(e.message, true); });
-    loadDash();
+  }
+
+  // ---------------- 켜자마자 보이기 · 모든 탭 미리 받기 (2026-12-17 대표 「진행」) ----------------
+  //  · 자동 로그인을 켠 컴퓨터: 받은 자료를 이 컴퓨터(IndexedDB 'mapc')에 저장 → 다음에 켜면 그것부터 바로 그림
+  //  · 켤 때(그리고 저장 뒤 3초) 모든 탭 자료를 하나씩 뒤에서 새로 받음. 입력 중·확인 창·저장 중이면 기다림
+  //  · 로그아웃하면 저장한 자료를 지움. 자동 로그인을 끈 컴퓨터는 저장하지 않음
+  var SNAP = { keep: false, off: false, t: 0, at: 0 };
+  function idb(cb) {
+    var done = false, fin = function (db) { if (!done) { done = true; cb(db); } };
+    try {
+      var q = indexedDB.open('mapc', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('snap'); };
+      q.onsuccess = function () { fin(q.result); }; q.onerror = function () { fin(null); };
+      setTimeout(function () { fin(null); }, 1500);
+    } catch (e) { fin(null); }
+  }
+  function snapGet(cb) { idb(function (db) { if (!db) return cb(null); try { var q = db.transaction('snap').objectStore('snap').get('v'); q.onsuccess = function () { cb(q.result || null); }; q.onerror = function () { cb(null); }; } catch (e) { cb(null); } }); }
+  function snapPut(o) { idb(function (db) { if (db) try { db.transaction('snap', 'readwrite').objectStore('snap').put(o, 'v'); } catch (e) {} }); }
+  function snapClear(cb) { idb(function (db) { if (!db) return cb && cb(); try { var t = db.transaction('snap', 'readwrite'); t.objectStore('snap').delete('v'); t.oncomplete = t.onerror = function () { cb && cb(); }; } catch (e) { cb && cb(); } }); }
+  function localDay() { var x = new Date(); return x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()); }
+  function snapSoon() { if (!SNAP.keep || SNAP.off) return; clearTimeout(SNAP.t); SNAP.t = setTimeout(snapSave, 3000); }
+  function snapSave() {
+    if (!SNAP.keep || SNAP.off || !token()) return;
+    var ok = function (x) { return x && !x.err ? x : null; }, t = localDay(), lo = addDays(t, -14), hi = addDays(t, 42), days = {};
+    Object.keys(W.days).forEach(function (d) { if (d >= lo && d <= hi) days[d] = W.days[d]; });
+    var o = { v: 1, at: Date.now(), day: t,
+      S: { dash: S.dash, sum: S.sum }, W: { days: days, ro: W.ro, waits: W.waits }, M: { all: M.all || null },
+      P: P.mode === 'date' ? { d: ok(P.d), date: P.date, day: P.day, car: P.car } : {},
+      RT: { d: ok(RT.d) }, ST: { d: ok(ST.d) }, TR: { list: TR.list, routes: TR.routes, times: TR.times },
+      CS: { d: CS.f.addr || CS.f.day || CS.f.time ? null : ok(CS.d) },
+      Q: { pay: ok(Q.pay), mon: ok(Q.mon), ev: ok(Q.ev), sp: ok(Q.sp) }, EXP: { d: ok(EXP.d) }, LG: { d: LG.q ? null : ok(LG.d) } };
+    try { snapPut(JSON.parse(JSON.stringify(o))); SNAP.at = o.at; } catch (e) {}
+  }
+  /** 저장해 둔 자료를 화면 상태로. 하루가 지난 '오늘 할 일'·픽업·보강대기, 지난달 결제·지출은 안 씀 */
+  function snapUse(o) {
+    if (!o || o.v !== 1) return false;
+    var same = o.day === localDay(), ym = localDay().slice(0, 7);
+    if (same && o.S.dash) { S.dash = o.S.dash; S.sum = o.S.sum; }
+    W.days = o.W.days || {}; W.at = {}; W.ro = o.W.ro || null; if (same && o.W.waits) W.waits = o.W.waits;
+    if (o.M.all) { M.all = o.M.all; M.list = memFilter(); }
+    if (same && o.P.d && o.P.date === localDay()) { P.d = o.P.d; P.date = o.P.date; P.day = o.P.day; P.car = o.P.car; }
+    if (o.RT.d && o.RT.d.pending) { RT.d = o.RT.d; RT.sel = {}; RT.keep = !!(RT.d.tt && RT.d.tt.notYet > 0); RT.d.pending.forEach(function (r) { if (r.ok) RT.sel[r.key] = true; }); }
+    if (o.ST.d) ST.d = o.ST.d;
+    if (o.TR.list) { TR.list = o.TR.list; TR.routes = o.TR.routes || []; TR.times = o.TR.times || []; }
+    if (o.CS.d) CS.d = o.CS.d;
+    if (o.Q.pay && o.Q.pay.ym === ym) { Q.pay = o.Q.pay; Q.ym = ym; }
+    if (o.Q.mon && o.Q.mon.ym === ym) { Q.mon = o.Q.mon; Q.mym = ym; }
+    if (o.Q.ev) Q.ev = o.Q.ev;
+    if (o.Q.sp) { Q.sp = o.Q.sp; Q.spKey = o.Q.sp.key || ''; }
+    if (o.EXP.d && o.EXP.d.ym === ym) { EXP.d = o.EXP.d; EXP.ym = ym; }
+    if (o.LG.d) LG.d = o.LG.d;
+    SNAP.at = o.at;
+    return true;
+  }
+  // 뒤에서 새로 받을 것: [이름, 어느 탭, 받기(약속을 돌려줌)]
+  var RF_JOBS = {
+    dash: ['today', function () { return loadDash(true); }],
+    week: ['sched', function () { if (!W.mon) W.mon = mondayOf(todayStr()); return loadWeek(false); }],
+    ro: ['sched', function () { return call('v2adm_roster').then(function (r) { W.ro = r; if (S.tab === 'sched' && !editing()) drawSched(); }); }],
+    waits: ['sched', function () { return loadWaits(); }],
+    mem: ['mem', function () { return memAllLoad(); }],
+    trial: ['mem', function () { return trLoad(); }],
+    cs: ['mem', function () { return csLoad(); }],
+    pick: ['pick', function () { if (P.mode !== 'date' && P.mode !== 'day') return; if (!P.date && P.mode === 'date') P.date = todayStr(); return run('v2adm_pick', [pickV()], pickSet); }],
+    route: ['pick', function () { if (RT.ed) return; return rtLoad(); }],
+    stop: ['pick', function () { return stLoad(); }],
+    pay: ['pay', function () { return payLoad(); }],
+    exp: ['pay', function () { return expLoad(); }],
+    sp: ['pay', function () { if (Q.side) return; return spLoad(); }],
+    ev: ['pay', function () { return evLoad(); }],
+    log: ['log', function () { if (LG.q) return; return logLoad(); }],
+    mon: ['pay', function () { return monLoad(); }]   // 월간보고는 10초쯤 걸려서 맨 끝
+  };
+  var RF_ALL = ['dash', 'week', 'ro', 'mem', 'pay', 'exp', 'pick', 'waits', 'trial', 'sp', 'ev', 'stop', 'route', 'cs', 'log', 'mon'];
+  var RF_SAVE = ['dash', 'week', 'waits', 'mem', 'pick', 'pay', 'exp'];   // 저장 뒤 3초
+  var RF = { run: false, list: null, i: 0, n: 0, done: 0, t: 0, more: null };
+  /** first = 지금 보고 있는 탭을 먼저 (저장해 둔 자료로 그렸을 때) */
+  function refreshAll(list, first) {
+    if (RF.run) { RF.more = (RF.more || []).concat(list); return; }
+    var mine = list.filter(function (k) { return RF_JOBS[k][0] === S.tab; }), rest = list.filter(function (k) { return RF_JOBS[k][0] !== S.tab; });
+    RF.list = first ? mine.concat(rest) : rest.concat(mine);   // 처음 켰을 때는 지금 탭이 이미 받는 중이라 맨 뒤로
+    RF.run = true; RF.i = 0; RF.n = RF.list.length; rfBadge(); rfNext();
+  }
+  function rfNext() {
+    if (!token()) { RF.run = false; return; }
+    if (editing()) { RF.t = setTimeout(rfNext, 1000); return; }   // 입력 중이면 기다림
+    if (RF.i >= RF.list.length) {
+      RF.run = false; RF.done = Date.now(); snapSave(); rfBadge();
+      if (RF.more) { var m = RF.more.filter(function (k, i, a) { return a.indexOf(k) === i; }); RF.more = null; refreshAll(m, false); }
+      return;
+    }
+    var k = RF.list[RF.i++], p;
+    try { p = RF_JOBS[k][1](); } catch (e) { p = null; }
+    rfBadge();
+    Promise.resolve(p).catch(function () {}).then(function () { setTimeout(rfNext, 50); });
+  }
+  function rfSoon() { clearTimeout(RF.st); RF.st = setTimeout(function () { refreshAll(RF_SAVE, false); }, 3000); }
+  function rfBadge() {
+    var el = $('fresh'); if (!el) return;
+    var hm = function (t) { var x = new Date(t); return pad2(x.getHours()) + ':' + pad2(x.getMinutes()); };
+    if (RF.run) { el.className = SNAP.at && !RF.done ? 'old' : ''; el.textContent = (SNAP.at && !RF.done ? '📦 ' + hm(SNAP.at) + ' 자료 · ' : '') + '새로 받는 중 ' + Math.min(RF.i, RF.n) + '/' + RF.n; }
+    else if (RF.done) { el.className = ''; el.textContent = '✓ ' + hm(RF.done) + ' 모두 받음'; }
+    else if (SNAP.at) { el.className = 'old'; el.textContent = '📦 ' + hm(SNAP.at) + ' 자료'; }
+    else el.textContent = '';
   }
   function drawNav() {
     $('nav').innerHTML = TABS.map(function (t, i) { return '<button id="tab-' + t[0] + '" onclick="showTab(\'' + t[0] + '\')">' + (i + 1) + ' ' + esc(t[1]) + '</button>'; }).join('');
@@ -1008,8 +1136,8 @@
   }
   /** 회원 전체 목록 (PC입구.gs v2pc_members). 옛 판이면 예전처럼 찾기만 */
   function memAllLoad() {
-    M.all = null;
-    call('v2pc_members', []).then(function (r) { M.all = r.list; if (S.tab === 'mem' && M3.sub === 'mem') memFind(); },
+    if (!M.all) M.all = null;   // 2026-12-17: 받아 둔 목록은 새로 받는 동안에도 그대로 보임
+    return call('v2pc_members', []).then(function (r) { M.all = r.list; if (S.tab === 'mem' && M3.sub === 'mem') memFind(); else if (!M.q) M.list = memFilter(); },
       function (e) { M.all = false; if (String(e.message).indexOf('알 수 없는 요청') < 0 && String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('회원 목록을 받지 못했어요: ' + e.message, true); if (S.tab === 'mem' && M3.sub === 'mem') drawM3(); });
   }
   function memFilter() {
@@ -1144,7 +1272,7 @@
     });
   }
   /** 저장한 뒤: 다른 탭 숫자·시간표를 다음에 새로 받게 */
-  function dataChanged() { if (M.all) M.all = undefined; S.at = 0; W.at = {}; W.waits = null; if (S.tab !== 'pick') P.d = null; }
+  function dataChanged() { if (M.all) M.all = undefined; S.at = 0; W.at = {}; W.waits = null; if (S.tab !== 'pick') P.d = null; rfSoon(); }
   // 🚐 픽업
   function pickHtml() {
     var v = M.v, h = '';
@@ -1454,8 +1582,9 @@
   // ----- 체험신청 (코치앱 체험과 같음: v2app_trials · v2app_trialSave) -----
   var TR = { list: null, routes: [], edit: null, times: [] };
   function trLoad() {
-    run('v2app_trials', [], function (r) { TR.routes = r.routes || []; TR.list = r.list || []; drawM3(); });
+    var pr = run('v2app_trials', [], function (r) { TR.routes = r.routes || []; TR.list = r.list || []; drawM3(); });
     if (!TR.times.length) run('v2app_init', [], function (r) { TR.times = r.times || []; if (M3.sub === 'trial') keepScroll(drawM3); });
+    return pr;
   }
   function trBody() {
     if (!TR.list) return '<div class="card empty">불러오는 중…</div>';
@@ -1507,7 +1636,7 @@
 
   // ----- 상담 (관리자앱 5단계와 같음: v2adm_consult) -----
   var CS = { f: { addr: '', day: '', time: '', date: '', judge: '' }, d: null };
-  function csLoad() { run('v2adm_consult', [CS.f], function (d) { CS.d = d; if (S.tab === 'mem' && M3.sub === 'cs') keepScroll(drawM3); }); }
+  function csLoad() { return run('v2adm_consult', [CS.f], function (d) { CS.d = d; if (S.tab === 'mem' && M3.sub === 'cs') keepScroll(drawM3); }); }
   function csSet(k, v) { CS.f[k] = CS.f[k] === v && k !== 'addr' && k !== 'date' ? '' : v; csLoad(); }
   function csAddr() { var el = $('csA'); CS.f.addr = el ? el.value.trim() : ''; csLoad(); }
   function csSeg(k, list) {
@@ -1689,7 +1818,7 @@
 
   // ----- 노선 (2026-12-12: 순서는 직접 정함, 계산은 참고) -----
   var RT = { d: null, sel: {}, keep: false, res: null, ed: null, done: true };
-  function rtLoad() { run('v2adm_route', [false], function (d) { if (!RT.d) RT.keep = d.tt.notYet > 0; RT.d = d; RT.sel = {}; RT.ed = null; d.pending.forEach(function (r) { if (r.ok) RT.sel[r.key] = true; }); if (S.tab === 'pick' && P.mode === 'route') keepScroll(drawPick); }); }
+  function rtLoad() { return run('v2adm_route', [false], function (d) { if (!RT.d) RT.keep = d.tt.notYet > 0; RT.d = d; RT.sel = {}; RT.ed = null; d.pending.forEach(function (r) { if (r.ok) RT.sel[r.key] = true; }); if (S.tab === 'pick' && P.mode === 'route') keepScroll(drawPick); }); }
   function rtStops(stops) {
     return '<ol>' + stops.map(function (s) {
       return '<li><i>' + esc(s.at) + '</i>' + esc(s.place) +
@@ -1899,7 +2028,7 @@
     return '<div class="card"><b>불러오지 못했어요</b><div class="info" style="white-space:pre-line">' + esc(e.message) + '</div></div>';
   }
   function pcRun(fn, args, ok, holder) {
-    call(fn, args).then(ok).catch(function (e) {
+    return call(fn, args).then(ok).catch(function (e) {
       if (String(e.message).indexOf('LOGIN_EXPIRED') >= 0) return;
       holder(pcOldMsg(e));
     });
@@ -1942,7 +2071,7 @@
     var body = html || (Q.sub === 'mon' ? monBody() : Q.sub === 'ev' ? evBody() : Q.sub === 'sp' ? spBody() : Q.sub === 'exp' ? expBody() : payBody());
     $('main').innerHTML = payBar() + '<div class="m3">' + body + '</div>';
   }
-  function payLoad() { pcRun('v2pc_pay', [Q.ym], function (d) { Q.pay = d; Q.ym = d.ym; if (S.tab === 'pay' && Q.sub === 'pay') keepScroll(drawPay); }, function (h) { Q.pay = { err: h }; drawPay(); }); }
+  function payLoad() { return pcRun('v2pc_pay', [Q.ym], function (d) { Q.pay = d; Q.ym = d.ym; if (S.tab === 'pay' && Q.sub === 'pay') keepScroll(drawPay); }, function (h) { Q.pay = { err: h }; drawPay(); }); }
   function payGo(ym) { if (!ym) return; Q.ym = ym; Q.pay = null; drawPay(); payLoad(); }
   function payBody() {
     var d = Q.pay;
@@ -1992,7 +2121,7 @@
   var EXP = { d: null, ym: '', f: null };
   function expNew() { var t = EXP.d && EXP.d.today ? EXP.d.today : ''; return { id: '', date: t, item: '', amount: '', memo: '' }; }
   function expLoad() {
-    pcRun('v2pc_expenses', [EXP.ym], function (d) { EXP.d = d; EXP.ym = d.ym; if (!EXP.f) EXP.f = expNew(); if (S.tab === 'pay' && Q.sub === 'exp') keepScroll(drawPay); },
+    return pcRun('v2pc_expenses', [EXP.ym], function (d) { EXP.d = d; EXP.ym = d.ym; if (!EXP.f) EXP.f = expNew(); if (S.tab === 'pay' && Q.sub === 'exp') keepScroll(drawPay); },
       function (h) { EXP.d = { err: h }; drawPay(); });
   }
   function expGo(ym) { if (!ym) return; EXP.ym = ym; EXP.d = null; drawPay(); expLoad(); }
@@ -2048,7 +2177,7 @@
     return h + '</div></div><div class="ex">' + esc(d.now) + ' 기준 · 총매출 = 결제 현황과 같은 계산 · 순수익 = 총매출 − 마스터지출 (클리닉지출은 빼지 않음)</div>';
   }
   // 월간보고
-  function monLoad() { pcRun('v2pc_monthly', [Q.mym], function (d) { Q.mon = d; Q.mym = d.ym; if (S.tab === 'pay' && Q.sub === 'mon') keepScroll(drawPay); }, function (h) { Q.mon = { err: h }; drawPay(); }); }
+  function monLoad() { return pcRun('v2pc_monthly', [Q.mym], function (d) { Q.mon = d; Q.mym = d.ym; if (S.tab === 'pay' && Q.sub === 'mon') keepScroll(drawPay); }, function (h) { Q.mon = { err: h }; drawPay(); }); }
   function monGo(ym) { Q.mym = ym; Q.mon = null; drawPay(); monLoad(); }
   function monBody() {
     var d = Q.mon;
@@ -2101,7 +2230,7 @@
     return h + '<div class="ex">' + esc(d.now) + ' 계산 · 시트 「월간보고」 탭과 같은 계산 · 회원 상태는 지금 기준</div>';
   }
   // 이벤트
-  function evLoad() { pcRun('v2pc_events', [], function (d) { Q.ev = d; if (S.tab === 'pay' && Q.sub === 'ev') keepScroll(drawPay); }, function (h) { Q.ev = { err: h }; drawPay(); }); }
+  function evLoad() { return pcRun('v2pc_events', [], function (d) { Q.ev = d; if (S.tab === 'pay' && Q.sub === 'ev') keepScroll(drawPay); }, function (h) { Q.ev = { err: h }; drawPay(); }); }
   function evBody() {
     var d = Q.ev;
     if (!d) return '<div class="card empty">이벤트 불러오는 중…</div>';
@@ -2129,7 +2258,7 @@
   var SPST = { '미정': ['🔴', '#fde2dd', 'var(--red)', '날짜·결제 둘 다 아직'], '결제대기': ['🟠', '#ffedd5', '#c2410c', '날짜는 정함 · 결제 전'], '날짜대기': ['🟡', '#fef3c7', '#a16207', '결제는 함 · 날짜 미정'], '완료': ['🟢', '#dcf1e3', 'var(--att)', '날짜·결제 끝'] };
   function spChip(st) { var x = SPST[st] || ['', '#eef1ee', '#444']; return '<span class="chip" style="background:' + x[1] + ';color:' + x[2] + ';font-weight:700">' + x[0] + ' ' + esc(st === '결제대기' ? '결제 대기' : st === '날짜대기' ? '날짜 대기' : st) + '</span>'; }
   function spLoad() {
-    pcRun('v2pc_special', [Q.spKey], function (d) { Q.sp = d; if (d.key) Q.spKey = d.key; if (S.tab === 'pay' && Q.sub === 'sp') keepScroll(drawPay); },
+    return pcRun('v2pc_special', [Q.spKey], function (d) { Q.sp = d; if (d.key) Q.spKey = d.key; if (S.tab === 'pay' && Q.sub === 'sp') keepScroll(drawPay); },
       function (h) {
         if (h.indexOf('알 수 없는 요청') >= 0) h = '<div class="card"><b>특강 현황은 PC입구.gs 새 판(12월 15일 특강 판)이 필요해요.</b><div class="info">Apps Script 편집기의 PC입구.gs를 저장소 새 판으로 통째로 바꾸고 저장 → 배포 → 배포 관리 → ✏ → 버전 「새 버전」 → 배포. 그 뒤 F5.</div></div>';
         Q.sp = { err: h }; drawPay();
@@ -2465,7 +2594,7 @@
 
   // ----- 6 기록 · 설명서 -----
   function logOpen(sub) { if (sub) LG.sub = sub; drawLog(); if (LG.sub === 'log' && !LG.d) logLoad(); }
-  function logLoad() { var q = LG.q; pcRun('v2pc_log', [q, 300], function (d) { if (q !== LG.q) return; LG.d = d; if (S.tab === 'log' && LG.sub === 'log') { var f = document.activeElement && document.activeElement.id === 'lq'; keepScroll(drawLog); if (f) { var el = $('lq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }, function (h) { LG.d = { err: h }; drawLog(); }); }
+  function logLoad() { var q = LG.q; return pcRun('v2pc_log', [q, 300], function (d) { if (q !== LG.q) return; LG.d = d; if (S.tab === 'log' && LG.sub === 'log') { var f = document.activeElement && document.activeElement.id === 'lq'; keepScroll(drawLog); if (f) { var el = $('lq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }, function (h) { LG.d = { err: h }; drawLog(); }); }
   var LQ_T = null;
   function logFind(v) { LG.q = v.trim(); clearTimeout(LQ_T); LQ_T = setTimeout(function () { LG.d = null; logLoad(); }, 500); }
   function drawLog() {
@@ -2495,7 +2624,7 @@
   function helpBody() {
     var sec = function (t, items) { return '<div class="card"><b style="font-size:15px">' + t + '</b><ul class="hl">' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>'; };
     return '<div class="p5 help"><div>' +
-      sec('처음 쓰기', ['이 화면은 관리자 비밀번호로만 들어와요. 처음 한 번 웹앱 주소(…/exec)를 넣으면 이 컴퓨터에 기억해요.', '「이 컴퓨터에서 자동 로그인」을 켜면 60일 동안 다시 로그인하지 않아요. 남이 쓰는 컴퓨터에서는 끄고, 다 쓰면 오른쪽 위 [로그아웃].', '데이터는 모두 구글 시트에 있어요. 이 화면에서 저장하면 시트에 바로 들어가고, 시트 대시보드는 5분 안에 다시 그려져요.', '화면이 이상하면 F5(새로고침). 서버에 닿지 않는다고 나오면 웹앱 주소·「새 버전」 배포를 확인해요.']) +
+      sec('처음 쓰기', ['이 화면은 관리자 비밀번호로만 들어와요. 처음 한 번 웹앱 주소(…/exec)를 넣으면 이 컴퓨터에 기억해요.', '「이 컴퓨터에서 자동 로그인」을 켜면 60일 동안 다시 로그인하지 않아요. 남이 쓰는 컴퓨터에서는 끄고, 다 쓰면 오른쪽 위 [로그아웃].', '데이터는 모두 구글 시트에 있어요. 이 화면에서 저장하면 시트에 바로 들어가고, 시트 대시보드는 5분 안에 다시 그려져요.', '자동 로그인을 켠 컴퓨터는 받은 자료를 이 컴퓨터에 저장해 두고, 다음에 켜면 그것부터 바로 보여 줘요. 오른쪽 위 「📦 시각 자료」 = 저장해 둔 자료, 뒤에서 모든 탭을 새로 받으면 「✓ 모두 받음」. [로그아웃]하면 저장한 자료도 지워져요.', '화면이 이상하면 F5(새로고침). 서버에 닿지 않는다고 나오면 웹앱 주소·「새 버전」 배포를 확인해요.']) +
       sec('1 오늘 할 일', ['시트 대시보드와 같은 내용이에요. 왼쪽 항목을 누르면 그 항목만, 위 숫자를 눌러도 그 항목으로 가요.', '출결·결석처리·결제금액 등을 표에서 바로 고치면 저장돼요. 오른쪽은 메모(디스코드로도 보내짐).', '표의 이름을 누르면 3번 탭 회원 화면이 열려요. 1분마다 저절로 새로 받아요(입력 중에는 쉼).']) +
       sec('2 시간표 · 출결', ['[주간 시간표]: 칸 = 인원/정원 + 이름 (초록 출석 · 주황 결석 · 줄긋기 취소 · 파랑 테 체험 · 보라 테 보강 · ₩ 미결제).', '칸을 누르면 오른쪽에 명단 → [출석][결석][취소]. 결석은 보강대기/차감을 골라야 저장돼요. 취소는 맨 뒤에 1회가 자동으로 붙어요.', '[반편성표]: 고정 스케줄 기준 요일×시간. [보강대기]: 날짜·시간을 정해 보강을 잡아요.']) +
       sec('3 회원 · 등록 · 체험', ['[회원]: 이름·전화 뒷자리로 찾기 → 수강권·수업·🛠 수강권 관리(미리보기 뒤 실행)·🚐 픽업·📝 안내문 복사.', '[＋ 새 등록]: 오른쪽 미리보기에서 금액을 확인하고 [등록하기]. 📅 날짜 미정이면 결제만 먼저.', '[체험신청]: 새 신청·고치기, 체험확정·체험완료이면 [회원 만들고 등록]. [상담]: 주소·요일·시간으로 가까운 정류장과 답변 문구.']) +
@@ -2509,7 +2638,7 @@
 
   // ----- 4 픽업 [정류장] -----
   var ST = { d: null };
-  function stLoad() { pcRun('v2pc_stops', [], function (d) { ST.d = d; if (S.tab === 'pick' && P.mode === 'stop') keepScroll(drawPick); }, function (h) { ST.d = { err: h }; drawPick(); }); }
+  function stLoad() { return pcRun('v2pc_stops', [], function (d) { ST.d = d; if (S.tab === 'pick' && P.mode === 'stop') keepScroll(drawPick); }, function (h) { ST.d = { err: h }; drawPick(); }); }
   function stopBody() {
     var d = ST.d;
     if (!d) return '<div class="card empty">정류장 불러오는 중…</div>';
