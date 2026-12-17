@@ -348,6 +348,26 @@
   #ask .box { background: #fff; border-radius: 12px; padding: 20px; width: 480px; max-width: 92vw; }
   #ask .tx { white-space: pre-line; margin: 10px 0 16px; max-height: 60vh; overflow: auto; line-height: 1.6; }
   #ask .bt { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* 새 데이터 받는 중 상자 (2026-12-17 대표 요청: 켤 때 위쪽 가운데) */
+  #sync { position: fixed; top: 62px; left: 50%; transform: translate(-50%, -10px); z-index: 40; display: flex; align-items: center; gap: 12px;
+          background: #fff; color: #13492a; border: 1px solid #d6dbe6; border-radius: 14px; padding: 9px 16px 9px 12px; box-shadow: 0 8px 28px rgba(19,73,42,.18);
+          font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s; white-space: nowrap; }
+  #sync.show { opacity: 1; transform: translate(-50%, 0); }
+  #sync .cube { width: 20px; height: 20px; position: relative; flex: none; }
+  #sync .cube i { position: absolute; width: 9px; height: 9px; border-radius: 2px; background: #13492a; animation: syncCube 1.2s infinite ease-in-out; }
+  #sync .cube i:nth-child(1) { left: 0; top: 0; }
+  #sync .cube i:nth-child(2) { left: 11px; top: 0; animation-delay: .15s; background: #4caf6e; }
+  #sync .cube i:nth-child(3) { left: 11px; top: 11px; animation-delay: .3s; }
+  #sync .cube i:nth-child(4) { left: 0; top: 11px; animation-delay: .45s; background: #4caf6e; }
+  @keyframes syncCube { 0%, 70%, 100% { transform: scale(.55); opacity: .35; } 35% { transform: scale(1); opacity: 1; } }
+  #sync .bar { width: 120px; height: 5px; background: #eef1f6; border-radius: 3px; overflow: hidden; position: relative; }
+  #sync .bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 35%; background: #4caf6e; border-radius: 3px; animation: syncSlide 1.1s infinite ease-in-out; }
+  #sync.det .bar b { animation: none; transition: width .4s; }
+  @keyframes syncSlide { 0% { left: -35%; } 100% { left: 100%; } }
+  #sync.done .cube i, #sync.bad .cube i, #sync.done .bar, #sync.bad .bar { display: none; }
+  #sync.done .cube::after, #sync.bad .cube::after { content: '✓'; position: absolute; inset: 0; border-radius: 50%; background: #1b7a35; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  #sync.bad .cube::after { content: '!'; background: #c0392b; }
 </style>
 </head>
 <body>
@@ -382,10 +402,26 @@
   <div id="main"></div>
 </div>
 
+<div id="sync" role="status" aria-live="polite"><span class="cube"><i></i><i></i><i></i><i></i></span><span id="syncTx"></span><span class="bar"><b id="syncBar"></b></span></div>
 <div id="toasts"></div>
 <div id="ask" class="hidden"><div class="box"><b>한 번 더 확인해 주세요</b><div class="tx" id="askText"></div><div class="bt" id="askBt"></div></div></div>
 
 <script>
+
+  // ---------------- 새 데이터 받는 중 상자 (위쪽 가운데) ----------------
+  //  syncBox('busy', 글자, 몇 분의 몇(0~1, 없으면 왔다갔다)) · syncBox('done', 글자) = 2초 뒤 사라짐 · syncBox('bad', 글자) = 8초 뒤 · syncBox('') = 숨김
+  var SY = { t: 0, fin: false };
+  function syncBox(state, text, frac) {
+    var el = document.getElementById('sync'); if (!el) return;
+    if (state && SY.fin) return;                                // 켤 때 한 번만 (끝난 뒤 저장할 때는 안 띄움)
+    if (state === 'done' || state === 'bad') SY.fin = true;
+    clearTimeout(SY.t);
+    if (!state) { el.classList.remove('show'); return; }
+    el.className = 'show ' + state + (frac != null ? ' det' : '');
+    document.getElementById('syncTx').textContent = text || '';
+    document.getElementById('syncBar').style.width = frac != null ? Math.max(6, Math.round(frac * 100)) + '%' : '';
+    SY.t = setTimeout(function () { el.classList.remove('show'); }, state === 'done' ? 2200 : state === 'bad' ? 8000 : 90000);   // 받는 중이 너무 길면(90초) 그냥 숨김
+  }
   // ---------------- 기본 ----------------
   var URL_KEY = 'mapc_url', TOKEN_KEY = 'mapc_token', REM_KEY = 'mapc_remember';
   var TABS = [['today', '오늘 할 일'], ['sched', '시간표 · 출결'], ['mem', '회원 · 등록 · 체험'], ['pick', '픽업'], ['pay', '결제 · 보고'], ['log', '기록 · 설명서']];
@@ -462,7 +498,7 @@
 
   // ---------------- 로그인 ----------------
   function showLogin(msg) {
-    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden'); syncBox('');
     $('urlBox').classList.toggle('hidden', !!read(URL_KEY));
     $('loginMsg').innerHTML = msg ? '<div class="msg">' + esc(msg) + '</div>' : '';
     $('loginGo').disabled = false;
@@ -630,10 +666,11 @@
     if (RF.run) { RF.more = (RF.more || []).concat(list); return; }
     var mine = list.filter(function (k) { return RF_JOBS[k][0] === S.tab; }), rest = list.filter(function (k) { return RF_JOBS[k][0] !== S.tab; });
     RF.list = first ? mine.concat(rest) : rest.concat(mine);   // 처음 켰을 때는 지금 탭이 이미 받는 중이라 맨 뒤로
+    if (list === RF_ALL && !RF.booted) RF.boot = true;   // 켤 때 한 번만 위쪽 가운데 상자를 보여 줌
     RF.run = true; RF.i = 0; RF.n = RF.list.length; rfBadge(); rfNext();
   }
   function rfNext() {
-    if (!token()) { RF.run = false; return; }
+    if (!token()) { RF.run = false; if (RF.boot) { RF.boot = false; syncBox(''); } return; }
     if (editing()) { RF.t = setTimeout(rfNext, 1000); return; }   // 입력 중이면 기다림
     if (RF.i >= RF.list.length) {
       RF.run = false; RF.done = Date.now(); snapSave(); rfBadge();
@@ -653,6 +690,10 @@
     else if (RF.done) { el.className = ''; el.textContent = '✓ ' + hm(RF.done) + ' 모두 받음'; }
     else if (SNAP.at) { el.className = 'old'; el.textContent = '📦 ' + hm(SNAP.at) + ' 자료'; }
     else el.textContent = '';
+    if (RF.boot) {
+      if (RF.run) syncBox('busy', '새 데이터 받는 중… ' + Math.min(RF.i, RF.n) + '/' + RF.n, RF.n ? Math.min(RF.i, RF.n) / RF.n : null);
+      else { RF.boot = false; RF.booted = true; syncBox('done', '최신 자료로 바꿨어요'); }
+    }
   }
   function drawNav() {
     $('nav').innerHTML = TABS.map(function (t, i) { return '<button id="tab-' + t[0] + '" onclick="showTab(\'' + t[0] + '\')">' + (i + 1) + ' ' + esc(t[1]) + '</button>'; }).join('');
