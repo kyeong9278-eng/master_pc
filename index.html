@@ -248,6 +248,25 @@
   .m3 .slots button.on small, .m3 .chips2 button.on small { color: #d7eadf; }
   .m3 .slots button.full:not(.on) { border-color: #f3c4c4; } .m3 .slots button.full:not(.on) small { color: var(--red); }
   .m3 .slots button.sp small { color: var(--pur); }
+  /* 📅 특강 날짜 골라서 (2026-12-18) */
+  .spcal { margin-top: 6px; }
+  .spcal .mh { font-weight: 700; margin: 8px 0 4px; color: var(--gd); }
+  .spcal .gr { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .spcal .dw { text-align: center; font-size: 11px; color: var(--sub); }
+  .spcal .dc { min-height: 44px; padding: 2px; border: 1px solid #e1e6e2; border-radius: 7px; background: #fff; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+  .spcal .dc small { display: block; font-size: 10px; font-weight: 400; color: var(--sub); }
+  .spcal .dc.off { background: #f1f3f1; color: #b5bdb7; cursor: default; }
+  .spcal .dc.holi { background: #fdecec; color: #d39a9a; cursor: default; }
+  .spcal .dc.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .spcal .dc.on small { color: #d7eadf; }
+  .spcal .dc.open { outline: 2px solid #f0b400; }
+  .spcal .dc.blank { border: 0; background: transparent; cursor: default; }
+  .sptm { margin-top: 6px; padding: 8px; border-radius: 8px; background: #fff8e1; border: 1px solid #f0d27a; }
+  .sptm button { margin: 4px 4px 0 0; }
+  .sptm button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .spch { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .spch span { padding: 2px 6px 2px 9px; border-radius: 999px; background: #e7f2eb; font-size: 12px; font-weight: 700; }
+  .spch span button { border: 0; background: transparent; padding: 0 2px; margin: 0; min-height: 0; cursor: pointer; }
   .m3 .chips2 { display: flex; flex-wrap: wrap; gap: 6px; }
   .m3 .chips2 button { text-align: left; font-weight: 700; }
   .m3 .pv { background: #f6f7f6; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; white-space: pre-wrap; min-height: 36px; }
@@ -2453,7 +2472,7 @@
     var g = Q.sp.g, today = Q.sp.today;
     spNeedInit(function () {
       Q.side = { t: 'new', mode: 'mem', mid: '', name: '', q: '', list: null, nm: { name: '', grade: '', parent: '', phone: '' },
-        tbd: false, slotKeys: [], start: g.from > today ? g.from : today, spCount: '', spPrice: '', pickup: false, pk: [], discountNames: [], payState: '미결제', payMethod: '', memo: '', pv: null, busy: false, pkMode: 'all', pkd: [] };
+        tbd: false, dmode: 'week', picks: [], pickOpen: '', slotKeys: [], start: g.from > today ? g.from : today, spCount: '', spPrice: '', pickup: false, pk: [], discountNames: [], payState: '미결제', payMethod: '', memo: '', pv: null, busy: false, pkMode: 'all', pkd: [] };
       keepScroll(drawPay);
     });
   }
@@ -2465,15 +2484,87 @@
         var ss = Q.sp.sessions.filter(function (s) { return s.pid === pid && s.att === '예약' && s.date >= today; });
         Q.side = { t: 'pick', x: x, pkd: ss.map(function (s) { var v = (s.pk || ['', '', '', '', '']).slice(); return { date: s.date, time: s.time, on: !!(v[0] || v[3] || v[2] || v[4]), vals: v }; }) };
       } else Q.side = t === 'pay' ? { t: 'pay', x: x, amt: x.amount ? String(x.amount) : '', method: x.method || '' }
-        : { t: 'date', x: x, from: g.from > tm ? g.from : tm, codes: [], pv: null, pkOn: false, pkd: [] };
+        : { t: 'date', x: x, from: g.from > tm ? g.from : tm, codes: [], pv: null, pkOn: false, pkd: [], dmode: 'week', picks: [], pickOpen: '' };
       keepScroll(drawPay);
     });
   }
   function spClose() { Q.side = null; keepScroll(drawPay); }
   function spForm() {
     var z = Q.side;
-    return { mid: z.mode === 'mem' ? z.mid : '', kind: '특강', start: z.tbd ? '' : z.start, pickup: z.pickup, payState: z.payState, payMethod: z.payMethod, spCount: z.spCount, spPrice: z.spPrice,
+    var o = { mid: z.mode === 'mem' ? z.mid : '', kind: '특강', start: z.tbd ? '' : z.start, pickup: z.pickup, payState: z.payState, payMethod: z.payMethod, spCount: z.spCount, spPrice: z.spPrice,
       memo: z.memo, slotKeys: z.tbd ? [] : z.slotKeys.slice(), discountNames: z.discountNames.slice(), pk: z.pkMode === 'dates' ? [] : z.pk, tbd: z.tbd, tbdWeek: '', pkMode: z.pickup && !z.tbd ? z.pkMode : 'all' };
+    if (!z.tbd && z.dmode === 'pick') { o.slotKeys = []; o.start = ''; o.spCount = ''; o.pickDates = z.picks.map(function (x) { return { date: x.date, time: x.time }; }); }
+    return o;
+  }
+  // ----- 📅 날짜 골라서 (2026-12-18): 특강 기간 달력에서 날짜를 찍으면 그 날짜에만 수업 -----
+  //  z.picks = [{ date, time }] · 날짜를 누르면 그 특강의 시간 중에서 고름 (그 요일 시간 먼저, 없으면 특강 시간 전부)
+  function spTimes(date) {
+    var g = Q.sp.g, d = dn(date), own = [], all = [];
+    g.slots.forEach(function (sl) { if (sl.day === d && own.indexOf(sl.time) < 0) own.push(sl.time); if (all.indexOf(sl.time) < 0) all.push(sl.time); });
+    return (own.length ? own : all).sort();
+  }
+  function spDayN(date, time) {   // 그 날짜(·시간)에 이 특강 수업이 잡힌 인원 (취소 빼고)
+    return (Q.sp.sessions || []).filter(function (s) { return s.date === date && s.att !== '취소' && (!time || s.time === time); }).length;
+  }
+  function spCapOf(date, time) { var d = dn(date), sl = Q.sp.g.slots.filter(function (x) { return x.day === d && x.time === time; })[0]; return sl ? sl.cap : ''; }
+  function spCalHtml(z) {
+    var g = Q.sp.g, today = Q.sp.today, hol = Q.sp.holidays || {}, from = g.from, to = g.to;
+    var start = from > today ? from : today;
+    if (start > to) return '<div class="info">특강 기간이 끝났어요</div>';
+    var picked = {}; z.picks.forEach(function (x) { (picked[x.date] = picked[x.date] || []).push(x.time); });
+    var h = '<div class="spcal">', a = start.split('-'), y = +a[0], m = +a[1];
+    var e = to.split('-'), ey = +e[0], em = +e[1];
+    while (y < ey || (y === ey && m <= em)) {
+      var first = new Date(y, m - 1, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m, 0).getDate();
+      h += '<div class="mh">' + y + '년 ' + m + '월</div><div class="gr">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (w) { return '<div class="dw">' + w + '</div>'; }).join('');
+      for (var k = 0; k < lead; k++) h += '<div class="dc blank"></div>';
+      for (var dd = 1; dd <= days; dd++) {
+        var ds = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + dd).slice(-2), ok = ds >= start && ds <= to, ho = hol[ds];
+        var pk = picked[ds] || [], n = spDayN(ds);
+        var cls = 'dc' + (ho ? ' holi' : !ok ? ' off' : '') + (pk.length ? ' on' : '') + (z.pickOpen === ds ? ' open' : '');
+        var sub = ho ? '휴무' : pk.length ? pk.join(' ') : (ok && n ? n + '명' : '');
+        h += '<div class="' + cls + '"' + (ok && !ho ? ' onclick="spPickDay(\'' + ds + '\')"' : '') + ' title="' + esc(ho ? '휴무: ' + ho : ok ? ds + (n ? ' · 이 특강 ' + n + '명' : '') : '특강 기간 밖') + '">' + dd + '<small>' + esc(sub) + '</small></div>';
+      }
+      h += '</div>';
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    if (z.pickOpen) {
+      var ts = spTimes(z.pickOpen), mine = picked[z.pickOpen] || [];
+      h += '<div class="sptm"><b>' + esc(z.pickOpen.slice(5).replace('-', '/') + ' (' + dn(z.pickOpen) + ')') + '</b> 시간 고르기 · 다시 누르면 빠져요' +
+        '<div>' + ts.map(function (t) { var n = spDayN(z.pickOpen, t), cap = spCapOf(z.pickOpen, t);
+          return '<button class="' + (mine.indexOf(t) >= 0 ? 'on' : '') + '" onclick="spPickTime(\'' + z.pickOpen + '\',\'' + t + '\')">' + t + ' <small>' + n + (cap ? '/' + cap : '명') + '</small></button>'; }).join('') +
+        '<button onclick="Q.side.pickOpen=\'\';keepScroll(drawPay)">닫기</button></div></div>';
+    }
+    h += '</div>';
+    if (z.picks.length) h += '<div class="spch">' + z.picks.map(function (x, i) { return '<span>' + esc(x.date.slice(5).replace('-', '/') + '(' + dn(x.date) + ') ' + x.time) + '<button title="빼기" onclick="spPickDel(' + i + ')">✕</button></span>'; }).join('') + '</div>';
+    return h;
+  }
+  function spPickSort(z) { z.picks.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.time < b.time ? -1 : a.time > b.time ? 1 : 0; }); }
+  function spPickChanged() {
+    var z = Q.side; spPickSort(z);
+    if (z.t === 'date') { z.codes = z.picks.map(function (x) { return '📅' + x.date + ' ' + x.time; }); keepScroll(drawPay); spDatePrev(); }
+    else { keepScroll(drawPay); spPrevSoon(); }
+  }
+  function spPickDay(date) {
+    var z = Q.side, ts = spTimes(date), has = z.picks.some(function (x) { return x.date === date; });
+    if (ts.length === 1 && !has && z.pickOpen !== date) { z.picks.push({ date: date, time: ts[0] }); z.pickOpen = ''; spPickChanged(); return; }
+    if (ts.length === 1 && has) { z.picks = z.picks.filter(function (x) { return x.date !== date; }); z.pickOpen = ''; spPickChanged(); return; }
+    z.pickOpen = z.pickOpen === date ? '' : date; keepScroll(drawPay);
+  }
+  function spPickTime(date, time) {
+    var z = Q.side, j = -1;
+    z.picks.forEach(function (x, i) { if (x.date === date && x.time === time) j = i; });
+    if (j >= 0) z.picks.splice(j, 1); else z.picks.push({ date: date, time: time });
+    spPickChanged();
+  }
+  function spPickDel(i) { Q.side.picks.splice(i, 1); spPickChanged(); }
+  function spDmode(m) {
+    var z = Q.side; z.dmode = m; z.pickOpen = '';
+    if (z.t === 'date') { z.codes = m === 'pick' ? z.picks.map(function (x) { return '📅' + x.date + ' ' + x.time; }) : []; z.pv = null; keepScroll(drawPay); spDatePrev(); }
+    else { keepScroll(drawPay); spPrevSoon(); }
+  }
+  function spDmodeSeg(z) {
+    return '<span class="seg">' + [['week', '매주 같은 요일'], ['pick', '📅 날짜 골라서']].map(function (x) { return '<button class="' + (z.dmode === x[0] ? 'on' : '') + '" onclick="spDmode(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</span>';
   }
   function spSet(k, v, redraw) { var z = Q.side; if (!z) return; z[k] = v; if (k === 'pickup' && !v) z.pk = []; if (redraw) keepScroll(drawPay); spPrevSoon(!redraw); }
   function spNm(k, v) { Q.side.nm[k] = v; }
@@ -2573,10 +2664,11 @@
     }
     if (z.t === 'date') {
       var x2 = z.x;
-      return head('📅 날짜 정하기 · ' + esc(x2.name)) + '<div class="info">총 ' + x2.count + '회 · 고른 요일로 시작일부터 잡아요</div>' +
-        lab('시작일') + '<input type="date" value="' + esc(z.from) + '" oninput="Q.side.from=this.value;spDatePrev()" style="max-width:200px">' +
+      var pickUi = z.dmode === 'pick';
+      return head('📅 날짜 정하기 · ' + esc(x2.name)) + '<div class="info">총 ' + x2.count + '회 · ' + (pickUi ? '달력에서 고른 날짜에만 잡아요 (' + z.picks.length + '/' + x2.count + '개)' : '고른 요일로 시작일부터 잡아요') + '</div>' +
+        lab('수업 날짜') + spDmodeSeg(z) + (pickUi ? spCalHtml(z) : lab('시작일') + '<input type="date" value="' + esc(z.from) + '" oninput="Q.side.from=this.value;spDatePrev()" style="max-width:200px">' +
         lab('요일·시간') + '<div class="slots">' + g.slots.map(function (sl) { var c = spCode(sl.day, sl.time), on = z.codes.indexOf(c) >= 0, full = sl.n >= sl.cap;
-          return '<button class="' + (on ? 'on ' : '') + (full ? 'full' : '') + '" onclick="spDateSlot(\'' + esc(c) + '\')">' + esc(sl.day + ' ' + sl.time) + '<small>' + sl.n + '/' + sl.cap + (full ? ' 마감' : '') + '</small></button>'; }).join('') + '</div>' +
+          return '<button class="' + (on ? 'on ' : '') + (full ? 'full' : '') + '" onclick="spDateSlot(\'' + esc(c) + '\')">' + esc(sl.day + ' ' + sl.time) + '<small>' + sl.n + '/' + sl.cap + (full ? ' 마감' : '') + '</small></button>'; }).join('') + '</div>') +
         '<div class="card" style="margin:10px 0 0;background:#f8faf8" id="spDpv">' + (z.pv ? z.pv.map(function (l) { return '<div' + (/^❌/.test(l) ? ' style="color:var(--red);font-weight:700"' : '') + '>' + esc(l) + '</div>'; }).join('') : '<div class="info">요일을 고르면 날짜가 나와요</div>') + '</div>' +
         '<label class="tg"><input type="checkbox"' + (z.pkOn ? ' checked' : '') + ' onchange="Q.side.pkOn=this.checked;keepScroll(drawPay)"> 🚐 픽업 날짜 고르기 (날짜마다 장소·시간)</label>' +
         (z.pkOn ? '<div id="spPkBox">' + spPdHtml() + '</div>' : '<div class="info">체크 안 하면 픽업은 예전처럼 (수강권 픽업 Y면 다른 요일 픽업기본을 복사)</div>') +
@@ -2600,12 +2692,14 @@
         '<div class="info">[신청 받기]를 누르면 회원 탭에 새 회원으로 들어가요 (같은 이름·연락처 회원이 있으면 먼저 물어요)</div>';
     }
     h += '<label class="tg"><input type="checkbox"' + (f.tbd ? ' checked' : '') + ' onchange="spSet(\'tbd\',this.checked,1)"> 📅 날짜는 아직 미정</label>';
-    if (!f.tbd) {
+    if (!f.tbd) h += lab('수업 날짜') + spDmodeSeg(f);
+    if (!f.tbd && f.dmode === 'pick') h += '<div class="info">달력에서 수업 날짜를 누르세요 · 시간이 여러 개면 아래에서 골라요 · 횟수 = 고른 날짜 수 (' + f.picks.length + '개)</div>' + spCalHtml(f);
+    else if (!f.tbd) {
       h += lab('요일·시간 (지금 인원/정원)') + '<div class="slots">' + g.slots.map(function (sl) { var c = spCode(sl.day, sl.time), on = f.slotKeys.indexOf(c) >= 0, full = sl.n >= sl.cap;
         return '<button class="' + (on ? 'on ' : '') + (full ? 'full' : '') + '" onclick="spSlot(\'' + esc(c) + '\')">' + esc(sl.day + ' ' + sl.time) + '<small>' + sl.n + '/' + sl.cap + (full ? ' 마감' : '') + '</small></button>'; }).join('') + '</div>';
       h += lab('시작일') + '<input type="date" value="' + esc(f.start) + '" oninput="spSet(\'start\',this.value)" style="max-width:200px">';
     }
-    h += '<div class="two"><div>' + lab('횟수') + '<input value="' + esc(f.spCount) + '" oninput="spSet(\'spCount\',this.value)" placeholder="' + (f.tbd ? '예: 4' : '비우면 기간 전체') + '"></div><div>' + lab('수업료 (원)') + '<input value="' + esc(f.spPrice) + '" oninput="spSet(\'spPrice\',this.value)" placeholder="예: 120000"></div></div>';
+    h += '<div class="two"><div>' + lab('횟수') + (!f.tbd && f.dmode === 'pick' ? '<input value="' + f.picks.length + '회 (고른 날짜 수)" disabled>' : '<input value="' + esc(f.spCount) + '" oninput="spSet(\'spCount\',this.value)" placeholder="' + (f.tbd ? '예: 4' : '비우면 기간 전체') + '">') + '</div><div>' + lab('수업료 (원)') + '<input value="' + esc(f.spPrice) + '" oninput="spSet(\'spPrice\',this.value)" placeholder="예: 120000"></div></div>';
     h += '<label class="tg"><input type="checkbox"' + (f.pickup ? ' checked' : '') + ' onchange="spSet(\'pickup\',this.checked,1)"> 🚐 픽업 (4주마다 1만 원)</label>';
     if (f.pickup && !f.tbd) h += '<span class="seg" style="margin-top:6px">' + [['all', '매번 (요일마다 같게)'], ['dates', '날짜 골라서']].map(function (m) { return '<button class="' + (f.pkMode === m[0] ? 'on' : '') + '" onclick="spSet(\'pkMode\',\'' + m[0] + '\',1)">' + m[1] + '</button>'; }).join('') + '</span>';
     if (f.pickup && !f.tbd && f.pkMode === 'dates') h += '<div id="spPkBox">' + spPdHtml() + '</div>';
@@ -2669,7 +2763,7 @@
     }, 300);
   }
   function spDateGo(ans) {
-    var z = Q.side; if (!z || !z.codes.length) { toast('요일·시간을 골라 주세요', true); return; }
+    var z = Q.side; if (!z || !z.codes.length) { toast(z && z.dmode === 'pick' ? '달력에서 날짜를 골라 주세요' : '요일·시간을 골라 주세요', true); return; }
     ans = ans || [];
     if (z.pkOn && spPdBad()) { toast(spPdBad(), true); return; }
     call('v2pc_spDates', [z.x.mid, z.x.pid, z.from, z.codes, z.pkOn ? spPdOut() : null, ans], true).then(function (r) {
