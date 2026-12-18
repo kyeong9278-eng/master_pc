@@ -824,9 +824,23 @@
       var el = $('f-' + k + '-6');
       if (el && el.value.trim() === '') { toast('결제금액을 먼저 넣어 주세요. (0원이면 0)', true); el.focus(); return; }
     }
+    var vals0 = rowVals(k);   // 입력 칸 값을 다시 그리기 전에 받아 둠
+    var back = { col: col, v: it.cells[col - 2], v4: it.cells[4] };
     it.cells[col - 2] = v;
     if (it.key.indexOf('ATT|') === 0 && col === 5) it.cells[4] = '';   // 결석이면 서버가 기본값(보강대기)을 넣음
-    act(k, col);
+    // 화면 먼저 바꾸기 (2026-12-18): 저장을 기다리지 않고 버튼·줄 색을 바로 바꿈. 실패·취소하면 되돌림
+    Object.keys(it.dv).forEach(function (c) { if (!it.dv[c].list && vals0[c] !== undefined) it.cells[c - 2] = vals0[c]; });
+    vals0[col] = v;
+    it._back = back;
+    drawToday();
+    act(k, col, [], vals0);
+  }
+  /** 먼저 바꾼 화면 되돌리기 */
+  function pickBack(it) {
+    var b = it._back; if (!b) return;
+    it.cells[b.col - 2] = b.v;
+    if (it.key.indexOf('ATT|') === 0 && b.col === 5) it.cells[4] = b.v4;
+    delete it._back;
   }
   function rowVals(k) {
     var it = S.items[k], v = {};
@@ -837,18 +851,20 @@
     });
     return v;
   }
-  function act(k, col, ans) {
+  function act(k, col, ans, vals) {
     var it = S.items[k];
     ans = ans || [];
+    vals = vals || rowVals(k);
     if (it.key.indexOf('PRE|') === 0 && col === 10) return preOpen(it.key.slice(4));   // 바꿔서 등록 → 3번 탭 등록 칸
     if (it.key.indexOf('TR|') === 0 && col === 8) return trialOpen(it.key.slice(3), (it.cells[2] || '') + ' (' + (it.cells[0] || '') + ')');   // 회원 만들고 등록
-    call('v2adm_dashAct', [it.key, col, rowVals(k), ans], true).then(function (r) {
-      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) act(k, col, ans.concat([a])); else drawToday(); }); return; }
-      if (r.err) { toast(r.err, true); loadDash(); return; }
+    call('v2adm_dashAct', [it.key, col, vals, ans], true).then(function (r) {
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) act(k, col, ans.concat([a]), vals); else { pickBack(it); if (S.tab === 'today') drawToday(); } }); return; }
+      if (r.err) { pickBack(it); if (S.tab === 'today') drawToday(); toast(r.err, true); loadDash(); return; }
+      delete it._back;
       var m = (r.msgs || []).concat(r.notes || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
       toast(m.length ? m.join('\n') : '저장했어요');
       if (r.dash) { S.dash = r.dash; S.sum = r.dash.sum; S.at = Date.now(); if (S.tab === 'today') drawToday(); }
-    }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(e.message, true); loadDash(true); });
+    }).catch(function (e) { pickBack(it); if (S.tab === 'today') drawToday(); if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('저장하지 못했어요: ' + e.message, true); loadDash(true); });
   }
   function memoHtml(list) {
     var h = '<div class="card memo"><h3>메모 <span class="muted" style="font-weight:400;font-size:12px">시트 대시보드 M열부터</span></h3>';
