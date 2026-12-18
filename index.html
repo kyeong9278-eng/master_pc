@@ -1242,6 +1242,14 @@
   var MQ_T = null;
   function memBody() {
     var h = '<div class="mgrid"><div class="card mside"><input id="mq" type="search" placeholder="이름 · 회원번호 · 학부모 번호 4자리" value="' + esc(M.q) + '" oninput="clearTimeout(MQ_T);MQ_T=setTimeout(memFind,M.all?120:400)" onkeydown="if(event.key===\'Enter\'){clearTimeout(MQ_T);memFind()}">';
+    h += '<div id="mlist">' + memListHtml() + '</div>';
+    h += '<button class="go ghost" onclick="regStart()">＋ 새 수강권 등록</button></div><div>';
+    h += M.v ? memberHtml() : '<div class="card empty">왼쪽에서 회원을 찾아 고르세요.</div>';
+    return h + '</div></div>';
+  }
+  /** 회원 찾기 칸 아래 목록 (2026-12-18: 글자 칠 때는 이 부분만 바꿈 → 한글 조립이 끊기지 않게) */
+  function memListHtml() {
+    var h = '';
     if (M.all) h += '<div class="info" style="display:flex;align-items:center;gap:6px">' + (M.q ? '찾은 회원 ' + M.list.length + '명' : (M.allSt ? '전체 ' : '재원·휴원 ') + M.list.length + '명') + '<span style="flex:1"></span>' + (M.q ? '' : '<button style="width:auto;font-size:12px;padding:2px 8px" onclick="M.allSt=!M.allSt;memFind()">' + (M.allSt ? '재원·휴원만' : '퇴원·체험도 보기') + '</button>') + '</div>';
     else if (M.all === undefined && !M.q) h += '<div class="info">회원 목록 불러오는 중…</div>';
     if (M.list === null) h += '<div class="info">학생 이름이나 학부모 전화번호 뒷자리로 찾아요</div>';
@@ -1249,9 +1257,7 @@
     else h += M.list.map(function (x, i) {
       return '<button class="mrow' + (M.v && M.v.mid === x.mid ? ' on' : '') + '" onclick="memOpen(' + i + ')"><b>' + esc(x.name) + '</b> <span class="badge">' + esc(x.status) + '</span><span class="s">' + esc([x.grade, x.mid, x.tk].filter(Boolean).join(' · ')) + '</span></button>';
     }).join('');
-    h += '<button class="go ghost" onclick="regStart()">＋ 새 수강권 등록</button></div><div>';
-    h += M.v ? memberHtml() : '<div class="card empty">왼쪽에서 회원을 찾아 고르세요.</div>';
-    return h + '</div></div>';
+    return h;
   }
   /** 회원 전체 목록 (PC입구.gs v2pc_members). 옛 판이면 예전처럼 찾기만 */
   function memAllLoad() {
@@ -1270,20 +1276,22 @@
     var el = $('mq'); M.q = el ? el.value.trim() : M.q;
     if (M.all && M.q.replace(/[^0-9]/g, '').length < 4) {   // 전체 목록에서 바로 거름 (전화번호 4자리는 서버에서 찾기)
       M.list = memFilter();
-      var f = document.activeElement && document.activeElement.id === 'mq', ps = f ? document.activeElement.selectionStart : 0;
-      keepScroll(drawM3);
-      if (f && $('mq')) { $('mq').focus(); try { $('mq').setSelectionRange(ps, ps); } catch (e) {} }
+      memListDraw();
       return;
     }
-    if (!M.q) { M.list = null; drawM3(); return; }
+    if (!M.q) { M.list = null; memListDraw(); return; }
     var q = M.q;
     run('v2adm_memFind', [q], function (list) {
       if (q !== M.q) return;
       M.list = list;
-      var a = document.activeElement && document.activeElement.id === 'mq', pos = a ? document.activeElement.selectionStart : 0;
-      if (list.length === 1 && (!M.v || M.v.mid !== list[0].mid)) memLoad(list[0].mid, ''); else keepScroll(drawM3);
-      if (a && $('mq')) { $('mq').focus(); try { $('mq').setSelectionRange(pos, pos); } catch (e) {} }
+      if (list.length === 1 && (!M.v || M.v.mid !== list[0].mid)) memLoad(list[0].mid, ''); else memListDraw();
     });
+  }
+  /** 목록만 다시 그림. 회원 화면이 아니면(다른 탭) 아무것도 안 함, 목록 칸이 없으면 전체 */
+  function memListDraw() {
+    if (S.tab !== 'mem' || M3.sub !== 'mem') return;
+    var el = $('mlist');
+    if (el) el.innerHTML = memListHtml(); else keepScroll(drawM3);
   }
   function memOpen(i) { memLoad(M.list[i].mid, ''); }
   function memLoad(mid, pid) {
@@ -2428,7 +2436,7 @@
         '<td>' + (x.amount ? wonS(x.amount) : '<span class="muted">-</span>') + '</td>' +
         '<td>' + (x.pay === '결제완료' ? '<span style="color:var(--att);font-weight:700">결제완료</span><div class="muted" style="font-size:11px">' + esc([x.paidOn.slice(5), x.method].filter(Boolean).join(' · ')) + '</div>' : '<span style="color:var(--red);font-weight:700">' + esc(x.pay || '미결제') + '</span>' + (x.unpaidN ? '<div style="font-size:11px;color:var(--red)">미결제로 ' + x.unpaidN + '회 수업</div>' : '')) + '</td>' +
         '<td style="font-size:12px">' + esc(x.parent || x.phone || '') + '</td><td class="wrap muted" style="font-size:12px;max-width:220px">' + esc(String(x.memo).replace(/^\s*\[특강\]\s*\S+\s*/, '')) + '</td>' +
-        (act ? '<td>' + (x.pay !== '결제완료' ? '<button onclick="spActOpen(\'pay\',\'' + esc(x.pid) + '\')">💰 결제 받기</button> ' : '') + (!x.first ? '<button onclick="spActOpen(\'date\',\'' + esc(x.pid) + '\')">📅 날짜 정하기</button>' : '<button onclick="spActOpen(\'pick\',\'' + esc(x.pid) + '\')">🚐 픽업</button>') + '</td>' : '') + '</tr>';
+        (act ? '<td>' + (x.pay !== '결제완료' ? '<button onclick="spActOpen(\'pay\',\'' + esc(x.pid) + '\')">💰 결제 받기</button> ' : '') + (!x.first ? '<button onclick="spActOpen(\'date\',\'' + esc(x.pid) + '\')">📅 날짜 정하기</button>' : '<button onclick="spActOpen(\'pick\',\'' + esc(x.pid) + '\')">🚐 픽업</button>') + ' <button onclick="spActOpen(\'edit\',\'' + esc(x.pid) + '\')">✏ 고치기</button></td>' : '') + '</tr>';
     }).join('') + '</table></div>';
   }
   function addDaysStr(d, n) { var p = d.split('-').map(Number), x = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return x.toISOString().slice(0, 10); }
@@ -2480,7 +2488,15 @@
     var x = Q.sp.list.filter(function (y) { return y.pid === pid; })[0]; if (!x) return;
     var g = Q.sp.g, today = Q.sp.today, tm = addDaysStr(today, 1);
     spNeedInit(function () {
-      if (t === 'pick') {
+      if (t === 'edit') {   // 2026-12-18 특강 수강권 고치기: 앞으로 예약 수업 = 달력에서 더하기·빼기 + 금액
+        var mine = Q.sp.sessions.filter(function (s) { return s.pid === pid && s.att === '예약' && s.date >= today; });
+        var orig = mine.map(function (s) { return { date: s.date, time: s.time, sid: s.sid }; });
+        var keep = Q.sp.sessions.filter(function (s) { return s.pid === pid && s.att !== '취소' && !(s.att === '예약' && s.date >= today); }).length;
+        var num = function (v) { return v === undefined || v === null ? '' : String(v); };
+        Q.side = { t: 'edit', x: x, orig: orig, keep: keep, picks: orig.map(function (o) { return { date: o.date, time: o.time }; }), pickOpen: '',
+          m0: { price: num(x.price), pkFee: num(x.pkFee), disc: num(x.disc), amount: num(x.amount), method: x.method || '', paidOn: x.paidOn || '' } };
+        Q.side.m = JSON.parse(JSON.stringify(Q.side.m0));
+      } else if (t === 'pick') {
         var ss = Q.sp.sessions.filter(function (s) { return s.pid === pid && s.att === '예약' && s.date >= today; });
         Q.side = { t: 'pick', x: x, pkd: ss.map(function (s) { var v = (s.pk || ['', '', '', '', '']).slice(); return { date: s.date, time: s.time, on: !!(v[0] || v[3] || v[2] || v[4]), vals: v }; }) };
       } else Q.side = t === 'pay' ? { t: 'pay', x: x, amt: x.amount ? String(x.amount) : '', method: x.method || '' }
@@ -2543,6 +2559,7 @@
   function spPickChanged() {
     var z = Q.side; spPickSort(z);
     if (z.t === 'date') { z.codes = z.picks.map(function (x) { return '📅' + x.date + ' ' + x.time; }); keepScroll(drawPay); spDatePrev(); }
+    else if (z.t === 'edit') keepScroll(drawPay);
     else { keepScroll(drawPay); spPrevSoon(); }
   }
   function spPickDay(date) {
@@ -2657,6 +2674,7 @@
         lab('결제수단') + '<select onchange="Q.side.method=this.value"><option value="">고르기</option>' + o.methods.map(function (m) { return '<option' + (m === z.method ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
         '<button class="go" onclick="spPayGo()">결제완료로 바꾸기 (결제일 = 오늘)</button></div>';
     }
+    if (z.t === 'edit') return spEditHtml(z, o, head);
     if (z.t === 'pick') {
       var x3 = z.x;
       return head('🚐 픽업 날짜 · ' + esc(x3.name)) + '<div class="info">' + esc(x3.slots + ' · 앞으로 남은 수업') + (x3.pickup ? '' : ' · 지금 픽업 없음 → 날짜를 넣으면 픽업비(4주마다 1만 원)를 ' + (x3.pay === '결제완료' ? '따로 받아야 한다고 알려 줘요' : '결제금액에 더해요')) + '</div>' +
@@ -2771,6 +2789,74 @@
       if (r.err) { askDlg(r.err, 'OK', function () {}); return; }
       spAfter(r);
     }).catch(spOldErr);
+  }
+  // ----- ✏ 특강 수강권 고치기 (2026-12-18): 수업 날짜 더하기·빼기 + 금액 → v2pc_spEdit -----
+  function spEditDiff(z) {
+    var k = function (x) { return x.date + ' ' + x.time; }, now = {}, was = {};
+    z.picks.forEach(function (x) { now[k(x)] = 1; }); z.orig.forEach(function (x) { was[k(x)] = 1; });
+    return { adds: z.picks.filter(function (x) { return !was[k(x)]; }), dels: z.orig.filter(function (x) { return !now[k(x)]; }) };
+  }
+  function spEditMoney(z) {
+    var out = {}, n = 0;
+    ['price', 'pkFee', 'disc', 'amount', 'method', 'paidOn'].forEach(function (key) {
+      var a = String(z.m[key] || '').trim(), b = String(z.m0[key] || '').trim();
+      if (key !== 'method' && key !== 'paidOn') { a = a.replace(/[^0-9]/g, ''); b = b.replace(/[^0-9]/g, ''); }
+      if (a !== b) { out[key] = a; n++; }
+    });
+    return n ? out : null;
+  }
+  function spEm(key, v) { Q.side.m[key] = v; spEditSum(); }
+  function spEditSum() {
+    var z = Q.side, el = $('spEsum'); if (!z || !el) return;
+    var nb = function (v) { return Number(String(v || '').replace(/[^0-9]/g, '')) || 0; };
+    var tot = nb(z.m.price) + nb(z.m.pkFee) - nb(z.m.disc);
+    el.innerHTML = '수업료 + 픽업비 − 할인 = <b>' + tot.toLocaleString() + '원</b>' + (tot !== nb(z.m.amount) ? ' <button style="width:auto;font-size:12px;padding:2px 8px" onclick="spEm(\'amount\',\'' + tot + '\');keepScroll(drawPay)">결제금액에 넣기</button>' : ' <span class="muted">(결제금액과 같음)</span>');
+  }
+  function spEditHtml(z, o, head) {
+    var x = z.x, df = spEditDiff(z), paid = x.pay === '결제완료';
+    var inp = function (key, ph) { return '<input inputmode="numeric" value="' + esc(z.m[key]) + '" placeholder="' + ph + '" oninput="spEm(\'' + key + '\',this.value)">'; };
+    var h = head('✏ 특강 수강권 고치기 · ' + esc(x.name)) + '<div class="info">' + esc(x.pid + ' · 총 ' + x.count + '회 · ' + (paid ? '결제완료' : (x.pay || '미결제'))) + '</div>';
+    h += '<div style="font-weight:700;margin:12px 0 4px">📅 수업 날짜</div>';
+    if (!x.first) h += '<div class="info">아직 수업 날짜가 없어요. 날짜는 목록의 [📅 날짜 정하기]로 잡아 주세요.</div>';
+    else {
+      h += '<div class="info">초록 = 수업 날짜. 누르면 빠지고, 빈 날을 누르면 더해져요 (시간이 여러 개면 아래에서 골라요). 총 횟수도 저절로 맞춰져요.' + (z.keep ? ' 지난 수업·출결이 들어간 수업 ' + z.keep + '개는 그대로예요.' : '') + '</div>';
+      h += spCalHtml(z);
+      var lab2 = function (x) { return x.date.slice(5).replace('-', '/') + '(' + dn(x.date) + ') ' + x.time; };
+      if (df.adds.length || df.dels.length) h += '<div class="card" style="margin:8px 0 0;background:#f8faf8">' +
+        (df.dels.length ? '<div style="color:var(--red)">🗑 빼기 ' + df.dels.length + ': ' + esc(df.dels.map(lab2).join(', ')) + '</div>' : '') +
+        (df.adds.length ? '<div style="color:var(--att)">➕ 더하기 ' + df.adds.length + ': ' + esc(df.adds.map(lab2).join(', ')) + '</div>' : '') +
+        '<div>총 횟수 ' + x.count + ' → <b>' + (x.count - df.dels.length + df.adds.length) + '회</b>' + (String(z.m.amount).replace(/[^0-9]/g, '') === String(z.m0.amount).replace(/[^0-9]/g, '') ? ' · 결제금액은 그대로 (바꾸려면 아래에서)' : '') + '</div></div>';
+      h += '<div class="info" style="margin-top:6px">🚐 픽업 장소·날짜는 저장한 뒤 목록의 [🚐 픽업]에서 고쳐요.</div>';
+    }
+    h += '<div style="font-weight:700;margin:14px 0 4px">💰 금액</div>';
+    h += '<div class="two"><div>' + lab('수업료 (원)') + inp('price', '예: 120000') + '</div><div>' + lab('픽업비 (원)') + inp('pkFee', '없으면 0') + '</div></div>';
+    h += '<div class="two"><div>' + lab('할인액 (원)') + inp('disc', '없으면 0') + '</div><div>' + lab('결제금액 (원)') + inp('amount', '예: 120000') + '</div></div>';
+    h += '<div class="info" id="spEsum"></div>';
+    h += '<div class="two"><div>' + lab('결제수단') + '<select onchange="spEm(\'method\',this.value)"><option value="">고르기</option>' +
+      o.methods.concat(z.m.method && o.methods.indexOf(z.m.method) < 0 ? [z.m.method] : []).map(function (m) { return '<option' + (m === z.m.method ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+      (paid ? '<div>' + lab('결제일') + '<input type="date" value="' + esc(z.m.paidOn) + '" oninput="spEm(\'paidOn\',this.value)"></div>' : '<div></div>') + '</div>';
+    if (paid) h += '<div class="info" style="color:var(--red)">이미 결제완료예요. 결제금액을 바꾸면 결제 현황 매출도 바뀌어요.</div>';
+    else h += '<div class="info">아직 미결제예요. 금액을 고쳐도 결제완료로 바뀌지 않아요 → 결제를 받으면 [💰 결제 받기].</div>';
+    h += '<button class="go" onclick="spEditGo()">저장 (확인 창이 떠요)</button></div>';
+    setTimeout(spEditSum, 0);
+    return h;
+  }
+  function spEditGo(ans) {
+    var z = Q.side; if (!z || z.t !== 'edit' || z.busy) return;
+    var df = spEditDiff(z), money = spEditMoney(z);
+    if (!df.adds.length && !df.dels.length && !money) { toast('바뀐 내용이 없어요', true); return; }
+    var E = { adds: df.adds.map(function (x) { return { date: x.date, time: x.time }; }), dels: df.dels.map(function (x) { return x.sid; }), money: money || {} };
+    ans = ans || []; z.busy = true;
+    call('v2pc_spEdit', [z.x.pid, E, ans], true).then(function (r) {
+      z.busy = false;
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) spEditGo(ans.concat([a])); }); return; }
+      if (r.err) { if (r.err !== '그만뒀어요.') askDlg(r.err, 'OK', function () {}); return; }
+      spAfter(r);
+    }).catch(function (e) {
+      z.busy = false;
+      if (String(e.message).indexOf('알 수 없는 요청') >= 0) askDlg('특강 수강권 고치기는 PC입구.gs 새 판(12월 18일 판)이 필요해요.\n편집기 PC입구.gs를 통째로 바꾸고 새 버전 배포 → F5', 'OK', function () {});
+      else if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(e.message, true);
+    });
   }
   function spOldErr(e) {
     if (String(e.message).indexOf('알 수 없는 요청') >= 0) askDlg('이 기능은 PC입구.gs 새 판(12월 15일 셋째 판)이 필요해요.\n편집기 PC입구.gs를 통째로 바꾸고 새 버전 배포 → F5', 'OK', function () {});
