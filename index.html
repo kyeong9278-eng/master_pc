@@ -736,7 +736,7 @@
     if (S.busy) return;
     S.busy = true;
     return call('v2adm_dash').then(function (d) {
-      S.dash = d; S.sum = d.sum; S.at = Date.now();
+      S.dash = pendDash(d); S.sum = d.sum; S.at = Date.now();
       if (S.tab === 'today') drawToday();
     }).catch(function (e) {
       if (!quiet && String(e.message).indexOf('LOGIN_EXPIRED') < 0) { toast(e.message, true); if (S.tab === 'today' && !S.dash) $('main').innerHTML = '<div class="msg" style="margin:20px">' + esc(e.message) + '</div>'; }
@@ -831,16 +831,47 @@
     // 화면 먼저 바꾸기 (2026-12-18): 저장을 기다리지 않고 버튼·줄 색을 바로 바꿈. 실패·취소하면 되돌림
     Object.keys(it.dv).forEach(function (c) { if (!it.dv[c].list && vals0[c] !== undefined) it.cells[c - 2] = vals0[c]; });
     vals0[col] = v;
-    it._back = back;
+    it._back = back; it._old = back;
+    var seq = pendSet(it.key, col, v);
     drawToday();
-    act(k, col, [], vals0);
+    actIt(it, col, [], vals0, seq);
+  }
+  // ---- 저장 중인 칸 기억 (2026-12-19): 여러 줄을 연달아 누르면 먼저 끝난 저장의 서버 자료가
+  //      아직 저장 중인 줄을 옛 값(예약)으로 잠깐 되돌리던 문제. 서버 자료가 와도 저장 중인 칸은 누른 값으로 그림
+  var PEND1 = {}, PSEQ = 0;   // PEND1[key][col] = { v, n }
+  function pendSet(key, col, v) { var n = ++PSEQ; (PEND1[key] = PEND1[key] || {})[col] = { v: v, n: n }; return n; }
+  function pendDone(key, col, n) {
+    var m = PEND1[key]; if (!m || !m[col] || (n && m[col].n !== n)) return;
+    delete m[col]; if (!Object.keys(m).length) delete PEND1[key];
+  }
+  function pendDash(d) {
+    if (!d || !Object.keys(PEND1).length) return d;
+    d.sections.forEach(function (sec) { sec.items.forEach(function (it) {
+      var m = it.key && PEND1[it.key]; if (!m) return;
+      Object.keys(m).forEach(function (c) {
+        var v = m[c].v;
+        if (it.key.indexOf('ATT|') === 0 && +c === 5 && it.cells[3] !== v) it.cells[4] = '';
+        it.cells[c - 2] = v;
+      });
+    }); });
+    return d;
   }
   /** 먼저 바꾼 화면 되돌리기 */
   function pickBack(it) {
     var b = it._back; if (!b) return;
+    if (PEND1[it.key] && PEND1[it.key][b.col]) { delete it._back; return; }   // 같은 칸을 또 눌러 저장 중이면 그 값 그대로
     it.cells[b.col - 2] = b.v;
     if (it.key.indexOf('ATT|') === 0 && b.col === 5) it.cells[4] = b.v4;
     delete it._back;
+  }
+  /** 저장 중에 서버 자료로 다시 그렸으면 지금 화면의 같은 줄도 누르기 전 값으로 */
+  function pendBack(it, col) {
+    if (!S.dash || !it._old) return;
+    S.dash.sections.forEach(function (sec) { sec.items.forEach(function (x) {
+      if (x === it || x.key !== it.key || (PEND1[x.key] && PEND1[x.key][col])) return;
+      x.cells[col - 2] = it._old.v; if (x.key.indexOf('ATT|') === 0 && col === 5) x.cells[4] = it._old.v4;
+    }); });
+    delete it._old;
   }
   function rowVals(k) {
     var it = S.items[k], v = {};
@@ -851,20 +882,22 @@
     });
     return v;
   }
-  function act(k, col, ans, vals) {
-    var it = S.items[k];
+  function act(k, col, ans, vals) { actIt(S.items[k], col, ans, vals || rowVals(k), 0); }
+  /** it = 그 줄 (다시 그려도 바뀌지 않게 줄 자체를 넘김), seq = 먼저 바꾼 칸 번호 (없으면 0) */
+  function actIt(it, col, ans, vals, seq) {
     ans = ans || [];
-    vals = vals || rowVals(k);
+    var fin = function () { if (seq) pendDone(it.key, col, seq); };
     if (it.key.indexOf('PRE|') === 0 && col === 10) return preOpen(it.key.slice(4));   // 바꿔서 등록 → 3번 탭 등록 칸
     if (it.key.indexOf('TR|') === 0 && col === 8) return trialOpen(it.key.slice(3), (it.cells[2] || '') + ' (' + (it.cells[0] || '') + ')');   // 회원 만들고 등록
     call('v2adm_dashAct', [it.key, col, vals, ans], true).then(function (r) {
-      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) act(k, col, ans.concat([a]), vals); else { pickBack(it); if (S.tab === 'today') drawToday(); } }); return; }
-      if (r.err) { pickBack(it); if (S.tab === 'today') drawToday(); toast(r.err, true); loadDash(); return; }
-      delete it._back;
+      if (r.ask) { askDlg(r.ask, r.askType, function (a) { if (a) actIt(it, col, ans.concat([a]), vals, seq); else { fin(); pickBack(it); pendBack(it, col); if (S.tab === 'today') drawToday(); } }); return; }
+      if (r.err) { fin(); pickBack(it); pendBack(it, col); if (S.tab === 'today') drawToday(); toast(r.err, true); loadDash(); return; }
+      fin();
+      delete it._back; delete it._old;
       var m = (r.msgs || []).concat(r.notes || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
       toast(m.length ? m.join('\n') : '저장했어요');
-      if (r.dash) { S.dash = r.dash; S.sum = r.dash.sum; S.at = Date.now(); if (S.tab === 'today') drawToday(); }
-    }).catch(function (e) { pickBack(it); if (S.tab === 'today') drawToday(); if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('저장하지 못했어요: ' + e.message, true); loadDash(true); });
+      if (r.dash) { S.dash = pendDash(r.dash); S.sum = r.dash.sum; S.at = Date.now(); if (S.tab === 'today') drawToday(); }
+    }).catch(function (e) { fin(); pickBack(it); pendBack(it, col); if (S.tab === 'today') drawToday(); if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('저장하지 못했어요: ' + e.message, true); loadDash(true); });
   }
   function memoHtml(list) {
     var h = '<div class="card memo"><h3>메모 <span class="muted" style="font-weight:400;font-size:12px">시트 대시보드 M열부터</span></h3>';
@@ -905,7 +938,7 @@
     if (!W.old) {   // 4주를 한 번에 (PC입구.gs v2pc_days). 옛 판이면 하루씩
       var from = W.mon;
       return call('v2pc_days', [from, 7 * WEEKS]).then(function (r) {
-        r.days.forEach(function (x) { W.days[x.date] = x; W.at[x.date] = Date.now(); });
+        r.days.forEach(function (x) { W.days[x.date] = pendDay(x); W.at[x.date] = Date.now(); });
         W.busy--; if (S.tab === 'sched' && !editing()) drawSched();
       }, function (e) {
         W.busy--;
@@ -914,7 +947,7 @@
       });
     }
     return Promise.all(want.map(function (d) {
-      return call('v2app_day', [d]).then(function (x) { W.days[d] = x; W.at[d] = Date.now(); }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(md(d) + ' 시간표를 받지 못했어요: ' + e.message, true); });
+      return call('v2app_day', [d]).then(function (x) { W.days[d] = pendDay(x); W.at[d] = Date.now(); }).catch(function (e) { if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast(md(d) + ' 시간표를 받지 못했어요: ' + e.message, true); });
     })).then(function () { W.busy--; if (S.tab === 'sched' && !editing()) drawSched(); }, function () { W.busy--; });
   }
   function moveWeek(k) { W.mon = k === 0 ? mondayOf(todayStr()) : addDays(W.mon, 7 * k); W.sel = null; drawSched(); loadWeek(false); }
@@ -1058,6 +1091,13 @@
     if (sm) h += '<div class="sm">' + esc(sm) + '</div>';
     return h + '</div>';
   }
+  // 저장 중인 출결 기억 (2026-12-19, 1번 탭 PEND1과 같은 까닭): 서버 자료가 와도 저장 중인 학생은 누른 값으로 그림
+  var PEND2 = {};   // PEND2[수업번호] = { att, proc, n }
+  function pendDay(day) {
+    if (!day || !day.groups || !Object.keys(PEND2).length) return day;
+    day.groups.forEach(function (g) { g.list.forEach(function (it) { var p = PEND2[it.sid]; if (p) { it.att = p.att; it.proc = p.proc; } }); });
+    return day;
+  }
   function findItem(sid) {
     var out = null;
     Object.keys(W.days).forEach(function (d) { W.days[d].groups.forEach(function (g) { g.list.forEach(function (it) { if (it.sid === sid) out = { it: it, date: d }; }); }); });
@@ -1076,12 +1116,18 @@
       var old = { att: it.att, proc: it.proc };
       delete W.open[sid];
       it.att = att; if (att === '결석') it.proc = proc;
+      var n = ++PSEQ; PEND2[sid] = { att: att, proc: it.proc, n: n };
+      var fin = function () { if (PEND2[sid] && PEND2[sid].n === n) delete PEND2[sid]; };
       drawSched();
       call('v2app_setAtt', [sid, att, att === '결석' ? proc : '', f.date], true).then(function (day) {
-        W.days[f.date] = day; W.at[f.date] = Date.now(); W.waits = null;
+        fin();
+        W.days[f.date] = pendDay(day); W.at[f.date] = Date.now(); W.waits = null;
         toast(it.name + ' ' + md(f.date) + ' → ' + att + (att === '결석' ? ' (' + proc + ')' : '') + (day.notes && day.notes.length ? '\n' + day.notes.join('\n') : ''));
         drawSched(); S.at = 0;   // 오늘 할 일도 다음에 새로
-      }).catch(function (e) { it.att = old.att; it.proc = old.proc; drawSched(); if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('저장하지 못했어요: ' + e.message, true); });
+      }).catch(function (e) {
+        fin();
+        if (!PEND2[sid]) { var g = findItem(sid); [it, g && g.it].forEach(function (x) { if (x) { x.att = old.att; x.proc = old.proc; } }); }
+        drawSched(); if (String(e.message).indexOf('LOGIN_EXPIRED') < 0) toast('저장하지 못했어요: ' + e.message, true); });
     };
     if (att === '취소') askDlg(it.name + ' ' + md(f.date) + ' 수업을 취소할까요?\n\n수강권 맨 뒤에 1회가 자동으로 추가되고 강력 알림이 가요.', 'YES_NO', function (a) { if (a === 'YES') go(); });
     else go();
